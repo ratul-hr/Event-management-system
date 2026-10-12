@@ -22,6 +22,13 @@ A lightweight, terminal-based Event Management System built in C utilizing file 
 * **IDE & VCS:** Visual Studio Code, Git, GitHub
 
 ---
+## 👥 Collaborators
+
+* RATUL HASAN RIAD
+* rasakib21
+* sadikunnahin
+* ovikrahman321
+* Khandakar Rita
 
 ## 📁 Project Architecture
 
