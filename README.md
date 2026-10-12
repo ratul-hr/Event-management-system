@@ -19,7 +19,7 @@ A lightweight, terminal-based Event Management System built in C utilizing file 
 * **Language:** C (C99 standard or higher)
 * **Storage:** C File I/O (`fopen`, `fwrite`, `fread`, `fprintf`, `fscanf`)
 * **Environment:** GCC / Clang / MSVC
-* **IDE & VCS:** Visual Studio Code, Git, GitHub
+* **IDE & VCS:** Visual Studio Code, Git, GitHub, Slack, Trello
 
 ---
 ## 👥 Collaborators
