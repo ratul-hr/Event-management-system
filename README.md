@@ -24,11 +24,11 @@ A lightweight, terminal-based Event Management System built in C utilizing file 
 ---
 ## 👥 Collaborators
 
-* RATUL HASAN RIAD
-* rasakib21
-* sadikunnahin
-* ovikrahman321
-* Khandakar Rita
+* [RATUL HASAN RIAD](https://github.com/ratul-hr)
+* [rasakib21](https://github.com/rasakib21)
+* [sadikunnahin](https://github.com/sadikunnahin)
+* [ovikrahman321](https://github.com/ovikrahman321)
+* [Khandakar Rita](https://github.com/kritaakter)
 
 ## 📁 Project Architecture
 
