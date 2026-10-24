@@ -30,6 +30,11 @@ A lightweight, terminal-based Event Management System built in C utilizing file 
 * [ovikrahman321](https://github.com/ovikrahman321)
 * [Khandakar Rita](https://github.com/kritaakter-ux)
 
+---
+## 👥 Mentor
+
+* [Mehedi H. Faysal](https://github.com/mahdibuilds)
+
 ## 📁 Project Architecture
 
 ```text
