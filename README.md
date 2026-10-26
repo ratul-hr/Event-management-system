@@ -26,6 +26,9 @@ A lightweight, terminal-based Event Management System built in C utilizing file 
 
 
 
+
+
+
 ---
 ## 👥 Mentor
 
