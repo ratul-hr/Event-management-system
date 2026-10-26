@@ -31,7 +31,7 @@ A lightweight, terminal-based Event Management System built in C utilizing file 
 
 ---
 ## 👥 Mentor
- 
+ [Mehedi H.Faysal](https://github.com/mhfemv@gmail.com)
 
 ## 📁 Project Architecture
 
