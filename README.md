@@ -9,7 +9,7 @@ A lightweight, terminal-based Event Management System built in C utilizing file 
 * **Event Management:** Create, update, delete, and view events defined by unique titles, descriptions, dates, times, and venues.
 * **Participant Registration:** Register participants for specific events and generate confirmation records.
 * **Scheduling Conflict & Venue Allocation:** Detect time and location overlaps automatically to prevent double-booking venues.
-* **Feedback System:** Collect and store post-event ratings and participant feedback.
+* **Feedback System:** Collect and store post-event ratings and participant feedbacks.
 * **Persistent File Handling:** All data (events, registrations, feedback) persists locally across program runs using structured text/binary files.
 
 ---
@@ -31,8 +31,7 @@ A lightweight, terminal-based Event Management System built in C utilizing file 
 
 ---
 ## 👥 Mentor
-
-
+ 
 
 ## 📁 Project Architecture
 
