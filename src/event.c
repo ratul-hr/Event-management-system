@@ -4,8 +4,126 @@
 #include <ctype.h>
 #include "../include/event.h"
 
+/* Function prototype */
+static int readInput(const char *prompt, char *buffer, size_t size);
+
 #define EVENTS_FILE "data/events.txt"
 #define TEMP_FILE "data/events.tmp"
+
+/* Check whether a year is a leap year. */
+static int isLeapYear(int year)
+{
+    return (year % 400 == 0 ||
+           (year % 4 == 0 && year % 100 != 0));
+}
+
+/* Validate date in YYYY-MM-DD format. */
+static int isValidDate(const char *date)
+{
+    int year, month, day;
+    int daysInMonth[] = {
+        31, 28, 31, 30, 31, 30,
+        31, 31, 30, 31, 30, 31
+    };
+
+    if (strlen(date) != 10)
+        return 0;
+
+    if (date[4] != '-' || date[7] != '-')
+        return 0;
+
+    for (int i = 0; i < 10; i++)
+    {
+        if (i == 4 || i == 7)
+            continue;
+
+        if (date[i] < '0' || date[i] > '9')
+            return 0;
+    }
+
+    if (sscanf(date, "%4d-%2d-%2d",
+               &year, &month, &day) != 3)
+        return 0;
+
+    if (year < 1 || month < 1 || month > 12)
+        return 0;
+
+    if (isLeapYear(year))
+        daysInMonth[1] = 29;
+
+    if (day < 1 || day > daysInMonth[month - 1])
+        return 0;
+
+    return 1;
+}
+
+
+/* Validate time in HH:MM format (24-hour clock). */
+static int isValidTime(const char *time)
+{
+    int hour, minute;
+
+    if (strlen(time) != 5)
+        return 0;
+
+    if (time[2] != ':')
+        return 0;
+
+    for (int i = 0; i < 5; i++)
+    {
+        if (i == 2)
+            continue;
+
+        if (time[i] < '0' || time[i] > '9')
+            return 0;
+    }
+
+    if (sscanf(time, "%2d:%2d", &hour, &minute) != 2)
+        return 0;
+
+    if (hour < 0 || hour > 23)
+        return 0;
+
+    if (minute < 0 || minute > 59)
+        return 0;
+
+    return 1;
+}
+
+
+/* Read and validate date with retry. */
+static int readValidDate(const char *prompt,
+                         char *buffer, size_t size)
+{
+    while (1)
+    {
+        if (!readInput(prompt, buffer, size))
+            continue;
+
+        if (isValidDate(buffer))
+            return 1;
+
+        printf("Invalid date! Use YYYY-MM-DD format "
+               "with a valid calendar date.\n");
+    }
+}
+
+/* Read and validate time with retry. */
+static int readValidTime(const char *prompt,
+                         char *buffer, size_t size)
+{
+    while (1)
+    {
+        if (!readInput(prompt, buffer, size))
+            continue;
+
+        if (isValidTime(buffer))
+            return 1;
+
+        printf("Invalid time! Use HH:MM format "
+               "(00:00 to 23:59).\n");
+    }
+}
 
 /* Remove the newline character from a string. */
 static void removeNewline(char *str)
@@ -124,12 +242,12 @@ int createEvent(void)
                    event.description, sizeof(event.description)))
         return 0;
 
-    if (!readInput("Enter Event Date (YYYY-MM-DD): ",
-                   event.date, sizeof(event.date)))
+    if (!readValidDate("Enter Event Date (YYYY-MM-DD): ",
+              event.date, sizeof(event.date)))
         return 0;
 
-    if (!readInput("Enter Event Time (HH:MM): ",
-                   event.time, sizeof(event.time)))
+    if (!readValidTime("Enter Event Time (HH:MM): ",
+              event.time, sizeof(event.time)))
         return 0;
 
     if (!readInput("Enter Event Venue: ",
@@ -352,9 +470,9 @@ int updateEvent(int id)
                                event.title, sizeof(event.title)) ||
                     !readInput("New Description: ",
                                event.description, sizeof(event.description)) ||
-                    !readInput("New Date (YYYY-MM-DD): ",
+                    !readValidDate("New Date (YYYY-MM-DD): ",
                                event.date, sizeof(event.date)) ||
-                    !readInput("New Time (HH:MM): ",
+                    !readValidTime("New Time (HH:MM): ",
                                event.time, sizeof(event.time)) ||
                     !readInput("New Venue: ",
                                event.venue, sizeof(event.venue)))
