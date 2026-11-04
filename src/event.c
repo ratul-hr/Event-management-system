@@ -184,3 +184,112 @@ int createEvent(void)
 
     return 1;
 }
+
+
+
+/* Display all events stored in the file. */
+void viewAllEvents(void)
+{
+    FILE *file;
+    Event event;
+    char line[800];
+    int count = 0;
+
+    file = fopen(EVENTS_FILE, "r");
+
+    if (file == NULL)
+    {
+        printf("\nNo events found.\n");
+        return;
+    }
+
+    printf("\n========== ALL EVENTS ==========\n");
+
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        if (sscanf(line,
+                   "%d|%99[^|]|%299[^|]|%10[^|]|%5[^|]|%99[^\n]",
+                   &event.id,
+                   event.title,
+                   event.description,
+                   event.date,
+                   event.time,
+                   event.venue) == 6)
+        {
+            printf("\nEvent ID:    %d\n", event.id);
+            printf("Title:       %s\n", event.title);
+            printf("Description: %s\n", event.description);
+            printf("Date:        %s\n", event.date);
+            printf("Time:        %s\n", event.time);
+            printf("Venue:       %s\n", event.venue);
+
+            printf("--------------------------------\n");
+
+            count++;
+        }
+    }
+
+    fclose(file);
+
+    if (count == 0)
+        printf("\nNo valid events found.\n");
+    else
+        printf("\nTotal Events: %d\n", count);
+
+    printf("================================\n");
+}
+
+
+
+
+/* Search for an event using its unique ID. */
+int searchEventById(int id)
+{
+    FILE *file;
+    Event event;
+    char line[800];
+
+    file = fopen(EVENTS_FILE, "r");
+
+    if (file == NULL)
+    {
+        printf("\nNo events found.\n");
+        return 0;
+    }
+
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        if (sscanf(line,
+                   "%d|%99[^|]|%299[^|]|%10[^|]|%5[^|]|%99[^\n]",
+                   &event.id,
+                   event.title,
+                   event.description,
+                   event.date,
+                   event.time,
+                   event.venue) == 6)
+        {
+            if (event.id == id)
+            {
+                printf("\n========== EVENT FOUND ==========\n");
+
+                printf("Event ID:    %d\n", event.id);
+                printf("Title:       %s\n", event.title);
+                printf("Description: %s\n", event.description);
+                printf("Date:        %s\n", event.date);
+                printf("Time:        %s\n", event.time);
+                printf("Venue:       %s\n", event.venue);
+
+                printf("=================================\n");
+
+                fclose(file);
+                return 1;
+            }
+        }
+    }
+
+    fclose(file);
+
+    printf("\nEvent with ID %d not found.\n", id);
+
+    return 0;
+}

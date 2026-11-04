@@ -3,9 +3,18 @@
 
 int main(void)
 {
-    printf("Testing Event Creation...\n");
+    int id;
 
-    createEvent();
+    printf("\n===== EVENT MANAGEMENT TEST =====\n");
+    
+    viewAllEvents();
+    printf("\nEnter Event ID to search: ");
 
+    if (scanf("%d", &id) != 1)
+    {
+        printf("Invalid ID.\n");
+        return 1;
+    }
+    searchEventById(id);
     return 0;
 }
