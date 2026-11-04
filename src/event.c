@@ -442,3 +442,125 @@ int updateEvent(int id)
 
     return 1;
 }
+
+
+
+
+
+/* Delete an existing event using its ID. */
+int deleteEvent(int id)
+{
+    FILE *file, *temp;
+    char line[800];
+    int currentId;
+    int found = 0;
+
+    /* Open the original event file. */
+    file = fopen(EVENTS_FILE, "r");
+
+    if (file == NULL)
+    {
+        printf("\nNo events found.\n");
+        return 0;
+    }
+
+    /* Create a temporary file. */
+    temp = fopen(TEMP_FILE, "w");
+
+    if (temp == NULL)
+    {
+        printf("\nError: Unable to create temporary file.\n");
+        fclose(file);
+        return 0;
+    }
+
+    /* Read every record from the original file. */
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        /* Extract the event ID. */
+        if (sscanf(line, "%d|", &currentId) == 1)
+        {
+            if (currentId == id)
+            {
+                found = 1;
+
+                /* Skip this record to delete it. */
+                continue;
+            }
+        }
+
+        /* Preserve all other records. */
+        if (fputs(line, temp) == EOF)
+        {
+            printf("\nError writing temporary file.\n");
+
+            fclose(file);
+            fclose(temp);
+            remove(TEMP_FILE);
+
+            return 0;
+        }
+    }
+
+    /* Check for reading errors. */
+    if (ferror(file))
+    {
+        printf("\nError reading event file.\n");
+
+        fclose(file);
+        fclose(temp);
+        remove(TEMP_FILE);
+
+        return 0;
+    }
+
+    fclose(file);
+
+    if (fclose(temp) != 0)
+    {
+        printf("\nError closing temporary file.\n");
+        remove(TEMP_FILE);
+        return 0;
+    }
+
+    /* Check whether the requested event exists. */
+    if (!found)
+    {
+        printf("\nEvent with ID %d not found.\n", id);
+
+        remove(TEMP_FILE);
+        return 0;
+    }
+
+    /* Back up the original file. */
+    remove("data/events.bak");
+
+    if (rename(EVENTS_FILE, "data/events.bak") != 0)
+    {
+        printf("\nError creating backup file.\n");
+        remove(TEMP_FILE);
+        return 0;
+    }
+
+    /* Replace the original file. */
+    if (rename(TEMP_FILE, EVENTS_FILE) != 0)
+    {
+        printf("\nError replacing event file.\n");
+
+        rename("data/events.bak", EVENTS_FILE);
+        remove(TEMP_FILE);
+
+        return 0;
+    }
+
+    /* Remove backup after successful replacement. */
+    remove("data/events.bak");
+
+    printf("\n====================================\n");
+    printf("       EVENT DELETED SUCCESSFULLY!\n");
+    printf("====================================\n");
+    printf("Deleted Event ID: %d\n", id);
+    printf("====================================\n");
+
+    return 1;
+}

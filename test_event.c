@@ -7,11 +7,12 @@ int main(void)
 
     printf("\n===== EVENT MANAGEMENT TEST =====\n");
 
-    /* Display all events */
+    /* Display all events before deletion. */
+    printf("\nBEFORE DELETION:\n");
     viewAllEvents();
 
-    /* Update an event */
-    printf("\nEnter Event ID to update: ");
+    /* Ask for the event ID. */
+    printf("\nEnter Event ID to delete: ");
 
     if (scanf("%d", &id) != 1)
     {
@@ -19,15 +20,15 @@ int main(void)
         return 1;
     }
 
-    /* Clear the remaining newline */
-    while (getchar() != '\n')
+    /* Clear input buffer. */
+    while (getchar() != '\n' && !feof(stdin))
         ;
 
-    updateEvent(id);
+    /* Delete the selected event. */
+    deleteEvent(id);
 
-    /* Display updated records */
-    printf("\n===== UPDATED EVENT LIST =====\n");
-
+    /* Display remaining events. */
+    printf("\nAFTER DELETION:\n");
     viewAllEvents();
 
     return 0;
