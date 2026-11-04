@@ -91,6 +91,30 @@ static int isValidTime(const char *time)
 }
 
 
+
+
+/* Validate that the event ends after it starts. */
+static int isValidEventSchedule(const Event *event)
+{
+    int dateComparison;
+
+    dateComparison = strcmp(event->startDate, event->endDate);
+
+    /* End date cannot be before start date. */
+    if (dateComparison > 0)
+        return 0;
+
+    /* If dates are the same, compare the times. */
+    if (dateComparison == 0)
+    {
+        if (strcmp(event->startTime, event->endTime) >= 0)
+            return 0;
+    }
+
+    return 1;
+}
+
+
 /* Read and validate date with retry. */
 static int readValidDate(const char *prompt,
                          char *buffer, size_t size)
@@ -185,9 +209,16 @@ static int eventExists(int id)
 
     while (fgets(line, sizeof(line), file) != NULL)
     {
-        if (sscanf(line, "%d|%99[^|]|%299[^|]|%10[^|]|%5[^|]|%99[^\n]",
-                   &event.id, event.title, event.description,
-                   event.date, event.time, event.venue) == 6)
+        if (sscanf(line,
+           "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^\n]",
+           &event.id,
+           event.title,
+           event.description,
+           event.startDate,
+           event.endDate,
+           event.startTime,
+           event.endTime,
+           event.venue) == 8)
         {
             if (event.id == id)
             {
@@ -242,13 +273,30 @@ int createEvent(void)
                    event.description, sizeof(event.description)))
         return 0;
 
-    if (!readValidDate("Enter Event Date (YYYY-MM-DD): ",
-              event.date, sizeof(event.date)))
-        return 0;
+    /* Collect event schedule information. */
+if (!readValidDate("Enter Start Date (YYYY-MM-DD): ",
+                   event.startDate, sizeof(event.startDate)))
+    return 0;
 
-    if (!readValidTime("Enter Event Time (HH:MM): ",
-              event.time, sizeof(event.time)))
-        return 0;
+if (!readValidDate("Enter End Date (YYYY-MM-DD): ",
+                   event.endDate, sizeof(event.endDate)))
+    return 0;
+
+if (!readValidTime("Enter Start Time (HH:MM): ",
+                   event.startTime, sizeof(event.startTime)))
+    return 0;
+
+if (!readValidTime("Enter End Time (HH:MM): ",
+                   event.endTime, sizeof(event.endTime)))
+    return 0;
+
+/* Validate the complete event schedule. */
+if (!isValidEventSchedule(&event))
+{
+    printf("\nInvalid schedule! End date and time must be "
+           "later than start date and time.\n");
+    return 0;
+}
 
     if (!readInput("Enter Event Venue: ",
                    event.venue, sizeof(event.venue)))
@@ -271,13 +319,15 @@ int createEvent(void)
     }
 
     /* Save the event record. */
-    if (fprintf(file, "%d|%s|%s|%s|%s|%s\n",
-                event.id,
-                event.title,
-                event.description,
-                event.date,
-                event.time,
-                event.venue) < 0)
+    if (fprintf(file, "%d|%s|%s|%s|%s|%s|%s|%s\n",
+            event.id,
+            event.title,
+            event.description,
+            event.startDate,
+            event.endDate,
+            event.startTime,
+            event.endTime,
+            event.venue) < 0)
     {
         printf("\nError: Unable to save event.\n");
         fclose(file);
@@ -295,8 +345,10 @@ int createEvent(void)
     printf("======================================\n");
     printf("Event ID: %d\n", event.id);
     printf("Title:    %s\n", event.title);
-    printf("Date:     %s\n", event.date);
-    printf("Time:     %s\n", event.time);
+    printf("Start Date: %s\n", event.startDate);
+    printf("End Date:   %s\n", event.endDate);
+    printf("Start Time: %s\n", event.startTime);
+    printf("End Time:   %s\n", event.endTime);
     printf("Venue:    %s\n", event.venue);
     printf("======================================\n");
 
@@ -325,20 +377,24 @@ void viewAllEvents(void)
 
     while (fgets(line, sizeof(line), file) != NULL)
     {
-        if (sscanf(line,
-                   "%d|%99[^|]|%299[^|]|%10[^|]|%5[^|]|%99[^\n]",
-                   &event.id,
-                   event.title,
-                   event.description,
-                   event.date,
-                   event.time,
-                   event.venue) == 6)
+       if (sscanf(line,
+           "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^\n]",
+           &event.id,
+           event.title,
+           event.description,
+           event.startDate,
+           event.endDate,
+           event.startTime,
+           event.endTime,
+           event.venue) == 8)
         {
             printf("\nEvent ID:    %d\n", event.id);
             printf("Title:       %s\n", event.title);
             printf("Description: %s\n", event.description);
-            printf("Date:        %s\n", event.date);
-            printf("Time:        %s\n", event.time);
+            printf("Start Date:  %s\n", event.startDate);
+            printf("End Date:    %s\n", event.endDate);
+            printf("Start Time:  %s\n", event.startTime);
+            printf("End Time:    %s\n", event.endTime);
             printf("Venue:       %s\n", event.venue);
 
             printf("--------------------------------\n");
@@ -378,13 +434,15 @@ int searchEventById(int id)
     while (fgets(line, sizeof(line), file) != NULL)
     {
         if (sscanf(line,
-                   "%d|%99[^|]|%299[^|]|%10[^|]|%5[^|]|%99[^\n]",
+                   "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^\n]",
                    &event.id,
                    event.title,
                    event.description,
-                   event.date,
-                   event.time,
-                   event.venue) == 6)
+                   event.startDate,
+                   event.endDate,
+                   event.startTime,
+                   event.endTime,
+                   event.venue) == 8)
         {
             if (event.id == id)
             {
@@ -393,8 +451,10 @@ int searchEventById(int id)
                 printf("Event ID:    %d\n", event.id);
                 printf("Title:       %s\n", event.title);
                 printf("Description: %s\n", event.description);
-                printf("Date:        %s\n", event.date);
-                printf("Time:        %s\n", event.time);
+                printf("Start Date:  %s\n", event.startDate);
+                printf("End Date:    %s\n", event.endDate);
+                printf("Start Time:  %s\n", event.startTime);
+                printf("End Time:    %s\n", event.endTime);
                 printf("Venue:       %s\n", event.venue);
 
                 printf("=================================\n");
@@ -443,13 +503,15 @@ int updateEvent(int id)
     while (fgets(line, sizeof(line), file) != NULL)
     {
         if (sscanf(line,
-                   "%d|%99[^|]|%299[^|]|%10[^|]|%5[^|]|%99[^\n]",
-                   &event.id,
-                   event.title,
-                   event.description,
-                   event.date,
-                   event.time,
-                   event.venue) == 6)
+           "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^\n]",
+                 &event.id,
+                 event.title,
+                 event.description,
+                 event.startDate,
+                 event.endDate,
+                 event.startTime,
+                 event.endTime,
+                 event.venue) == 8)
         {
             if (event.id == id)
             {
@@ -460,39 +522,59 @@ int updateEvent(int id)
                 printf("\nCurrent Event Details:\n");
                 printf("Title:       %s\n", event.title);
                 printf("Description: %s\n", event.description);
-                printf("Date:        %s\n", event.date);
-                printf("Time:        %s\n", event.time);
+                printf("Start Date:  %s\n", event.startDate);
+                printf("End Date:    %s\n", event.endDate);
+                printf("Start Time:  %s\n", event.startTime);
+                printf("End Time:    %s\n", event.endTime);
                 printf("Venue:       %s\n", event.venue);
 
                 printf("\nEnter New Event Details:\n");
 
-                if (!readInput("New Title: ",
-                               event.title, sizeof(event.title)) ||
-                    !readInput("New Description: ",
-                               event.description, sizeof(event.description)) ||
-                    !readValidDate("New Date (YYYY-MM-DD): ",
-                               event.date, sizeof(event.date)) ||
-                    !readValidTime("New Time (HH:MM): ",
-                               event.time, sizeof(event.time)) ||
-                    !readInput("New Venue: ",
-                               event.venue, sizeof(event.venue)))
-                {
-                    printf("\nUpdate cancelled due to invalid input.\n");
+if (!readInput("New Title: ",
+               event.title, sizeof(event.title)) ||
+    !readInput("New Description: ",
+               event.description, sizeof(event.description)) ||
+    !readValidDate("New Start Date (YYYY-MM-DD): ",
+               event.startDate, sizeof(event.startDate)) ||
+    !readValidDate("New End Date (YYYY-MM-DD): ",
+               event.endDate, sizeof(event.endDate)) ||
+    !readValidTime("New Start Time (HH:MM): ",
+               event.startTime, sizeof(event.startTime)) ||
+    !readValidTime("New End Time (HH:MM): ",
+               event.endTime, sizeof(event.endTime)) ||
+    !readInput("New Venue: ",
+               event.venue, sizeof(event.venue)))
+{
+    printf("\nUpdate cancelled due to invalid input.\n");
 
-                    fclose(file);
-                    fclose(temp);
-                    remove(TEMP_FILE);
+    fclose(file);
+    fclose(temp);
+    remove(TEMP_FILE);
 
-                    return 0;
-                }
+    return 0;
+}
+
+if (!isValidEventSchedule(&event))
+{
+    printf("\nInvalid schedule! End date and time must be "
+           "later than start date and time.\n");
+
+    fclose(file);
+    fclose(temp);
+    remove(TEMP_FILE);
+
+    return 0;
+}
             }
 
-            if (fprintf(temp, "%d|%s|%s|%s|%s|%s\n",
+            if (fprintf(temp, "%d|%s|%s|%s|%s|%s|%s|%s\n",
                         event.id,
                         event.title,
                         event.description,
-                        event.date,
-                        event.time,
+                        event.startDate,
+                        event.endDate,
+                        event.startTime,
+                        event.endTime,
                         event.venue) < 0)
             {
                 printf("\nError: Unable to write updated records.\n");

@@ -11,9 +11,15 @@ typedef struct {
     int id;
     char title[TITLE_LENGTH];
     char description[DESCRIPTION_LENGTH];
-    char date[DATE_LENGTH];
-    char time[TIME_LENGTH];
+
+    char startDate[DATE_LENGTH];
+    char endDate[DATE_LENGTH];
+
+    char startTime[TIME_LENGTH];
+    char endTime[TIME_LENGTH];
+
     char venue[VENUE_LENGTH];
+
 } Event;
 
 int createEvent(void);
