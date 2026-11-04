@@ -16,8 +16,6 @@ typedef struct {
     char venue[VENUE_LENGTH];
 } Event;
 
-/* CRUD function declarations */
-
 int createEvent(void);
 void viewAllEvents(void);
 int searchEventById(int id);
