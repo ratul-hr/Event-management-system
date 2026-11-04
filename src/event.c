@@ -23,12 +23,19 @@ static int readInput(const char *prompt, char *buffer, size_t size)
     if (fgets(buffer, (int)size, stdin) == NULL)
         return 0;
 
+    /* Check whether the input exceeded the buffer. */
     if (strchr(buffer, '\n') == NULL)
     {
-        while ((ch = getchar()) != '\n' && ch != EOF)
-            ;
-        printf("Input is too long. Please try again.\n");
-        return 0;
+        ch = getchar();
+
+        if (ch != '\n' && ch != EOF)
+        {
+            while ((ch = getchar()) != '\n' && ch != EOF)
+                ;
+
+            printf("Input is too long. Please try again.\n");
+            return 0;
+        }
     }
 
     removeNewline(buffer);
@@ -95,4 +102,85 @@ static int generateEventId(void)
 
     fclose(file);
     return maxId + 1;
+}
+
+/* Create a new event and save it to the file. */
+int createEvent(void)
+{
+    Event event;
+    FILE *file;
+
+    printf("\n========== CREATE NEW EVENT ==========\n\n");
+
+    /* Generate a unique event ID. */
+    event.id = generateEventId();
+
+    /* Collect event information. */
+    if (!readInput("Enter Event Title: ",
+                   event.title, sizeof(event.title)))
+        return 0;
+
+    if (!readInput("Enter Event Description: ",
+                   event.description, sizeof(event.description)))
+        return 0;
+
+    if (!readInput("Enter Event Date (YYYY-MM-DD): ",
+                   event.date, sizeof(event.date)))
+        return 0;
+
+    if (!readInput("Enter Event Time (HH:MM): ",
+                   event.time, sizeof(event.time)))
+        return 0;
+
+    if (!readInput("Enter Event Venue: ",
+                   event.venue, sizeof(event.venue)))
+        return 0;
+
+    /* Check whether the generated ID already exists. */
+    if (eventExists(event.id))
+    {
+        printf("\nError: Event ID already exists.\n");
+        return 0;
+    }
+
+    /* Open the file in append mode. */
+    file = fopen(EVENTS_FILE, "a");
+
+    if (file == NULL)
+    {
+        printf("\nError: Unable to open event storage file.\n");
+        return 0;
+    }
+
+    /* Save the event record. */
+    if (fprintf(file, "%d|%s|%s|%s|%s|%s\n",
+                event.id,
+                event.title,
+                event.description,
+                event.date,
+                event.time,
+                event.venue) < 0)
+    {
+        printf("\nError: Unable to save event.\n");
+        fclose(file);
+        return 0;
+    }
+
+    if (fclose(file) != 0)
+    {
+        printf("\nError: Unable to close event file properly.\n");
+        return 0;
+    }
+
+    printf("\n======================================\n");
+    printf("       EVENT CREATED SUCCESSFULLY!\n");
+    printf("======================================\n");
+    printf("Event ID: %d\n", event.id);
+    printf("Title:    %s\n", event.title);
+    printf("Date:     %s\n", event.date);
+    printf("Time:     %s\n", event.time);
+    printf("Venue:    %s\n", event.venue);
+    printf("======================================\n");
+
+    return 1;
 }
