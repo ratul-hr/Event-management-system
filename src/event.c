@@ -293,3 +293,152 @@ int searchEventById(int id)
 
     return 0;
 }
+
+
+
+
+/* Update an existing event using its ID. */
+int updateEvent(int id)
+{
+    FILE *file, *temp;
+    Event event;
+    char line[800];
+    int found = 0;
+
+    file = fopen(EVENTS_FILE, "r");
+
+    if (file == NULL)
+    {
+        printf("\nNo events found.\n");
+        return 0;
+    }
+
+    temp = fopen(TEMP_FILE, "w");
+
+    if (temp == NULL)
+    {
+        printf("\nError: Unable to create temporary file.\n");
+        fclose(file);
+        return 0;
+    }
+
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        if (sscanf(line,
+                   "%d|%99[^|]|%299[^|]|%10[^|]|%5[^|]|%99[^\n]",
+                   &event.id,
+                   event.title,
+                   event.description,
+                   event.date,
+                   event.time,
+                   event.venue) == 6)
+        {
+            if (event.id == id)
+            {
+                found = 1;
+
+                printf("\n========== UPDATE EVENT ==========\n");
+
+                printf("\nCurrent Event Details:\n");
+                printf("Title:       %s\n", event.title);
+                printf("Description: %s\n", event.description);
+                printf("Date:        %s\n", event.date);
+                printf("Time:        %s\n", event.time);
+                printf("Venue:       %s\n", event.venue);
+
+                printf("\nEnter New Event Details:\n");
+
+                if (!readInput("New Title: ",
+                               event.title, sizeof(event.title)) ||
+                    !readInput("New Description: ",
+                               event.description, sizeof(event.description)) ||
+                    !readInput("New Date (YYYY-MM-DD): ",
+                               event.date, sizeof(event.date)) ||
+                    !readInput("New Time (HH:MM): ",
+                               event.time, sizeof(event.time)) ||
+                    !readInput("New Venue: ",
+                               event.venue, sizeof(event.venue)))
+                {
+                    printf("\nUpdate cancelled due to invalid input.\n");
+
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
+
+                    return 0;
+                }
+            }
+
+            if (fprintf(temp, "%d|%s|%s|%s|%s|%s\n",
+                        event.id,
+                        event.title,
+                        event.description,
+                        event.date,
+                        event.time,
+                        event.venue) < 0)
+            {
+                printf("\nError: Unable to write updated records.\n");
+
+                fclose(file);
+                fclose(temp);
+                remove(TEMP_FILE);
+
+                return 0;
+            }
+        }
+        else
+        {
+            /* Preserve records that cannot be parsed. */
+            if (fputs(line, temp) == EOF)
+            {
+                fclose(file);
+                fclose(temp);
+                remove(TEMP_FILE);
+                return 0;
+            }
+        }
+    }
+
+    fclose(file);
+
+    if (fclose(temp) != 0)
+    {
+        printf("\nError: Unable to close temporary file.\n");
+        remove(TEMP_FILE);
+        return 0;
+    }
+
+    if (!found)
+    {
+        printf("\nEvent with ID %d not found.\n", id);
+        remove(TEMP_FILE);
+        return 0;
+    }
+
+    /* Replace the original file safely using a backup. */
+    remove("data/events.bak");
+
+    if (rename(EVENTS_FILE, "data/events.bak") != 0)
+    {
+        printf("\nError: Unable to create backup of event file.\n");
+        remove(TEMP_FILE);
+        return 0;
+    }
+
+    if (rename(TEMP_FILE, EVENTS_FILE) != 0)
+    {
+        printf("\nError: Unable to replace event file.\n");
+
+        rename("data/events.bak", EVENTS_FILE);
+        remove(TEMP_FILE);
+
+        return 0;
+    }
+
+    remove("data/events.bak");
+
+    printf("\nEvent updated successfully!\n");
+    printf("Event ID: %d\n", id);
+
+    return 1;
+}
