@@ -98,7 +98,7 @@ static int readValidDate(const char *prompt,
     while (1)
     {
         if (!readInput(prompt, buffer, size))
-            continue;
+            return 0;
 
         if (isValidDate(buffer))
             return 1;
@@ -115,7 +115,7 @@ static int readValidTime(const char *prompt,
     while (1)
     {
         if (!readInput(prompt, buffer, size))
-            continue;
+            return 0;
 
         if (isValidTime(buffer))
             return 1;
@@ -515,6 +515,17 @@ int updateEvent(int id)
                 return 0;
             }
         }
+    }
+    /* Check for reading errors. */
+    if (ferror(file))
+    {
+        printf("\nError reading event file.\n");
+
+        fclose(file);
+        fclose(temp);
+        remove(TEMP_FILE);
+
+        return 0;
     }
 
     fclose(file);
