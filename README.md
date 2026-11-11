@@ -36,7 +36,7 @@ A lightweight, terminal-based Event Management System built in C utilizing file 
 
 * [Mehedi H. Faysal](https://github.com/mahdibuilds)
 
-## 📁 Project Architecture
+## 📁 Project Architecture 
 
 ```text
 Event-management-system/
