@@ -280,18 +280,6 @@ This project demonstrates several important concepts of C programming and softwa
 
 ---
 
-## 📊 GitHub Statistics
-
-<div align="center">
-
-<!-- Contribution Streak -->
-
-<img src="https://streak-stats.demolab.com/?user=ratul-hr&theme=tokyonight&hide_border=true" height="180"/>
-
-</div>
-
----
-
 ## 🌟 Future Improvements
 
 Potential enhancements for future versions include:
