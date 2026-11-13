@@ -1,91 +1,330 @@
+<!-- ================= ANIMATED HEADER ================= -->
+
 <div align="center">
 
-# 📅 C-BASED EVENT MANAGEMENT SYSTEM
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F2027,50:203A43,100:2C5364&height=200&section=header&text=EVENT%20MANAGEMENT%20SYSTEM&fontSize=35&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=A%20C-Based%20Event%20Management%20Application&descAlignY=58&descSize=16" width="100%"/>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=120&section=header&text=Event%20Management%20System&fontSize=32&fontColor=ffffff&animation=fadeIn&fontAlignY=38" width="100%" />
+<!-- TYPING ANIMATION -->
 
-[![C99 Standard](https://img.shields.io/badge/Language-C99-blue.svg?style=for-the-badge&logo=c&logoColor=white)](https://en.wikipedia.org/wiki/C99)
-[![Storage](https://img.shields.io/badge/Storage-File%20I%2F%20O-orange.svg?style=for-the-badge&logo=files&logoColor=white)](https://en.wikipedia.org/wiki/C_file_input/output)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg?style=for-the-badge)]()
+<a href="https://github.com/ratul-hr/Event-management-system">
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&pause=1000&color=00D9FF&center=true&vCenter=true&width=650&lines=Welcome+to+Event+Management+System;Manage+Events+with+Ease;Register+Participants+Effortlessly;Detect+Scheduling+Conflicts+Automatically;Built+with+C+Programming+%E2%9D%A4" alt="Typing SVG" />
+</a>
 
-*A high-performance, terminal-driven event coordination and scheduling platform built in pure C utilizing persistent local file handling.*
+<br/>
+
+<img src="https://img.shields.io/badge/Language-C-blue?style=for-the-badge&logo=c&logoColor=white"/>
+<img src="https://img.shields.io/badge/Standard-C99+-00599C?style=for-the-badge&logo=c&logoColor=white"/>
+<img src="https://img.shields.io/badge/Platform-Cross--Platform-brightgreen?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge"/>
+
+<br/><br/>
+
+**A lightweight, terminal-based Event Management System built using C.**
+
+Designed to simplify event organization, participant registration, venue allocation, scheduling, and feedback collection through an efficient command-line application.
 
 </div>
 
 ---
 
-## ⚡ Key Features
+## ✨ About The Project
+
+The **C-Based Event Management System** is a collaborative software development project designed to demonstrate the practical implementation of C programming concepts, file handling, modular programming, and problem-solving techniques.
+
+The system provides a centralized way to organize events, manage participants, allocate venues, prevent scheduling conflicts, and collect feedback.
+
+Unlike traditional manual event management, this application aims to automate essential operations while maintaining persistent records through file handling.
+
+### 🎯 Project Objectives
+
+- Simplify event creation and management.
+- Maintain organized participant records.
+- Prevent venue double-booking.
+- Automatically detect scheduling conflicts.
+- Collect and manage participant feedback.
+- Apply practical software engineering concepts.
+
+---
+
+## 🚀 Key Features
 
 <table>
-  <tr>
-    <td width="50%">
-      <h3>🏢 Event Control Center</h3>
-      <p>Seamlessly create, update, delete, and browse events structured with unique metadata, timestamps, and target venues.</p>
-    </td>
-    <td width="50%">
-      <h3>📝 Participant Registration</h3>
-      <p>Register attendees dynamically, track seating limits, and instantly issue confirmation reference numbers.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <h3>🛡️ Smart Conflict Detection</h3>
-      <p>Automated scheduling algorithms scan active venue allocations to eliminate double-booking overlaps in real time.</p>
-    </td>
-    <td width="50%">
-      <h3>📊 Feedback & Review Pipeline</h3>
-      <p>Collect participant ratings and post-event feedback to measure engagement and improve future event planning.</p>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <h3>💾 Persistent Local Storage</h3>
-      <p>Zero-database setup! All data safely persists across local program executions using robust structured File I/O workflows.</p>
-    </td>
-  </tr>
+<tr>
+<td width="50%">
+
+<h3 align="center">📅 Event Management</h3>
+<p align="center">
+Create, view, update, and delete events with relevant information, including titles, descriptions, dates, times, and venues.
+</p>
+
+</td>
+<td width="50%">
+
+<h3 align="center">👥 Participant Registration</h3>
+<p align="center">
+Register participants for specific events and maintain registration records with confirmation details.
+</p>
+
+</td>
+</tr>
+
+<tr>
+<td width="50%">
+
+<h3 align="center">⚡ Conflict Detection</h3>
+<p align="center">
+Identify overlapping event schedules and venue conflicts to prevent double-booking.
+</p>
+
+</td>
+<td width="50%">
+
+<h3 align="center">🏢 Venue Allocation</h3>
+<p align="center">
+Manage event venues and ensure that scheduling and location requirements are properly handled.
+</p>
+
+</td>
+</tr>
+
+<tr>
+<td width="50%">
+
+<h3 align="center">⭐ Feedback System</h3>
+<p align="center">
+Collect participant ratings and comments to evaluate events and maintain feedback records.
+</p>
+
+</td>
+<td width="50%">
+
+<h3 align="center">💾 Persistent Storage</h3>
+<p align="center">
+Store application data using C file handling so that records remain available across program executions.
+</p>
+
+</td>
+</tr>
 </table>
 
 ---
 
-## 🛠️ Tech Stack & Tools
+## 🛠️ Technology Stack
 
-* **Core Language:** `C (C99 Standard)`
-* **Data Persistence:** Native C File I/O (`fopen`, `fwrite`, `fread`, `fprintf`, `fscanf`)
-* **Compilation Target:** `GCC` / `Clang` / `MSVC`
-* **Development Environment:** Visual Studio Code, Git, GitHub, Slack, Trello
+<div align="center">
+
+| Technology | Purpose |
+|:---:|:---|
+| <img src="https://skillicons.dev/icons?i=c" width="35"/> **C Programming** | Core application development |
+| **C99** | Programming standard |
+| <img src="https://skillicons.dev/icons?i=gcc" width="35"/> **GCC** | Compilation |
+| <img src="https://skillicons.dev/icons?i=vscode" width="35"/> **Visual Studio Code** | Development environment |
+| <img src="https://skillicons.dev/icons?i=git" width="35"/> **Git** | Version control |
+| <img src="https://skillicons.dev/icons?i=github" width="35"/> **GitHub** | Repository hosting |
+| <img src="https://skillicons.dev/icons?i=slack" width="35"/> **Slack** | Team communication |
+| <img src="https://skillicons.dev/icons?i=trello" width="35"/> **Trello** | Project management |
+
+</div>
 
 ---
-## 👥 Collaborators
-* [RATUL HASAN RIAD](https://github.com/ratul-hr)
-* [ovikrahman321](https://github.com/ovikrahman321)
-* [Khandakar Rita](https://github.com/kritaakter-ux)
 
----
-## 👥 Mentor
+## 📂 Project Architecture
 
-* [Mehedi H. Faysal](https://github.com/mahdibuilds)
-
-## 📁 Project Architecture
+The project follows a modular structure to maintain code organization, readability, and maintainability.
 
 ```text
-Event-management-system/
+EEvent-management-system/
 ├── 📂 include/              # Header declarations (.h)
 │   ├── 📄 event.h           # Event data structures & CRUD prototypes
 │   ├── 📄 registration.h    # Participant registration module specs
 │   ├── 📄 feedback.h        # Feedback collection module prototypes
 │   └── 📄 utils.h           # Conflict detection & helper algorithms
+│ 
 ├── 📂 src/                  # Implementation source code (.c)
 │   ├── 📄 main.c            # CLI main menu loop & controller driver
 │   ├── 📄 event.c           # Event management execution logic
 │   ├── 📄 registration.c    # Participant registration logic
 │   ├── 📄 feedback.c        # Feedback handling engine
 │   └── 📄 utils.c           # Automated scheduling collision handler
+│ 
 ├── 📂 data/                 # Persistent local flat-file storage
 │   ├── 📄 events.txt        # Stored event records
 │   ├── 📄 users.txt         # Registered participant database
 │   └── 📄 feedback.txt      # Collected review and rating logs
+│ 
 ├── 📄 .gitignore            # Excludes binaries and system trash (.exe, .o)
 ├── 📄 LICENSE               # MIT Open Source License
 └── 📄 README.md             # Project documentation
+```
 
+---
+
+## ⚙️ Installation & Setup
+
+Follow these steps to run the project locally.
+
+### 1️⃣ Clone the Repository
+
+```bash
+git clone https://github.com/ratul-hr/Event-management-system.git
+```
+
+### 2️⃣ Navigate to the Project Directory
+
+```bash
+cd Event-management-system
+```
+
+### 3️⃣ Compile the Project
+
+Make sure GCC is installed and available in your terminal.
+
+```bash
+gcc -std=c99 -Wall -Wextra -Iinclude src/*.c -o event_system
+```
+
+### 4️⃣ Run the Application
+
+**Windows (Git Bash):**
+
+```bash
+./event_system.exe
+```
+
+**Linux / macOS:**
+
+```bash
+./event_system
+```
+
+---
+
+## 🧠 Core Programming Concepts
+
+This project demonstrates several important concepts of C programming and software engineering.
+
+- **Structures:** Organizing event and participant information.
+- **Functions:** Dividing application operations into reusable functions.
+- **File Handling:** Reading, writing, updating, and maintaining persistent records.
+- **Pointers:** Managing data and memory efficiently.
+- **Modular Programming:** Separating functionality into independent modules.
+- **Conditional Logic:** Implementing validation and scheduling rules.
+- **Algorithms:** Detecting scheduling and venue conflicts.
+- **CRUD Operations:** Creating, reading, updating, and deleting records.
+
+---
+
+## 👨‍💻 Collaborators
+
+<div align="center">
+
+<table>
+<tr>
+<td align="center" width="33%">
+
+<a href="https://github.com/ratul-hr">
+<img src="https://github.com/ratul-hr.png" width="100px;" alt="Ratul Hasan Riad"/>
+<br/>
+<b>RATUL HASAN RIAD</b>
+</a>
+<br/>
+<sub>Contributor</sub>
+
+</td>
+
+<td align="center" width="33%">
+
+<a href="https://github.com/ovikrahman321">
+<img src="https://github.com/ovikrahman321.png" width="100px;" alt="Ovik Rahman"/>
+<br/>
+<b>OVIK RAHMAN</b>
+</a>
+<br/>
+<sub>Contributor</sub>
+
+</td>
+
+<td align="center" width="33%">
+
+<a href="https://github.com/kritaakter-ux">
+<img src="https://github.com/kritaakter-ux.png" width="100px;" alt="Khandakar Rita"/>
+<br/>
+<b>KHANDAKAR RITA</b>
+</a>
+<br/>
+<sub>Contributor</sub>
+
+</td>
+</tr>
+</table>
+
+</div>
+
+---
+
+## 🎓 Project Mentor
+
+<div align="center">
+
+<a href="https://github.com/mahdibuilds">
+<img src="https://github.com/mahdibuilds.png" width="110px;" alt="Mehedi H. Faysal"/>
+<br/>
+<b>Mehedi H. Faysal</b>
+</a>
+
+<br/>
+
+<sub>Project Mentor</sub>
+
+</div>
+
+---
+
+## 📊 GitHub Statistics
+
+<div align="center">
+
+<img src="https://github-readme-stats.vercel.app/api/pin/?username=ratul-hr&repo=Event-management-system&theme=tokyonight&hide_border=true" width="85%"/>
+
+<br/><br/>
+
+<img src="https://github-readme-stats.vercel.app/api?username=ratul-hr&show_icons=true&theme=tokyonight&hide_border=true&count_private=true" height="165"/>
+
+<img src="https://github-readme-streak-stats.herokuapp.com/?user=ratul-hr&theme=tokyonight&hide_border=true" height="165"/>
+
+</div>
+
+---
+
+## 🌟 Future Improvements
+
+Potential enhancements for future versions include:
+
+- Interactive graphical user interface (GUI).
+- Advanced event searching and filtering.
+- Participant attendance tracking.
+- Automated event reminders.
+- Improved reporting and analytics.
+- Enhanced data validation and security.
+
+---
+
+## 📜 License
+
+This project is distributed under the **MIT License**.
+
+See the `LICENSE` file for more information.
+
+---
+
+<div align="center">
+
+<h3>💙 Built with C, Creativity & Teamwork</h3>
+
+**If you find this project interesting, consider giving it a ⭐!**
+
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=16&pause=1500&color=00D9FF&center=true&vCenter=true&width=450&lines=Thank+you+for+visiting!;Happy+Coding!+%F0%9F%9A%80;Keep+Building.+Keep+Learning." alt="Footer Typing Animation"/>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F2027,50:203A43,100:2C5364&height=110&section=footer" width="100%"/>
+
+</div>
