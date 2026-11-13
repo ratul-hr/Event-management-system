@@ -66,23 +66,9 @@
 
 * [Mehedi H. Faysal](https://github.com/mahdibuilds)
 
----
+## 📁 Project Architecture
 
-## 🚀 Getting Started & Installation
-
-Follow these instructions to get a copy of the project up and running on your local machine for development and testing purposes.
-
-### Prerequisites
-Make sure you have a C compiler installed on your system:
-* **Windows:** MinGW-w64 or MSVC via Visual Studio Code
-* **Linux (Ubuntu/Debian):** `sudo apt install build-essential`
-* **macOS:** Xcode Command Line Tools (`xcode-select --install`)
-
-### Cloning the Repository
-```bash
-git clone [https://github.com/ratul-hr/Event-management-system.git](https://github.com/ratul-hr/Event-management-system.git)
-cd Event-management-system
-
+```text
 Event-management-system/
 ├── 📂 include/              # Header declarations (.h)
 │   ├── 📄 event.h           # Event data structures & CRUD prototypes
