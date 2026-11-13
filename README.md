@@ -246,8 +246,8 @@ This project demonstrates several important concepts of C programming and softwa
 
 <td align="center" width="33%">
 
-<a href="https://github.com/kritaakter-ux">
-<img src="https://github.com/kritaakter-ux.png" width="100px;" alt="Khandakar Rita"/>
+<a href="https://github.com/kritaakter">
+<img src="https://github.com/kritaakter.png" width="100px;" alt="Khandakar Rita"/>
 <br/>
 <b>KHANDAKAR RITA</b>
 </a>
