@@ -284,20 +284,6 @@ This project demonstrates several important concepts of C programming and softwa
 
 <div align="center">
 
-<!-- Repository Statistics -->
-
-<a href="https://github.com/ratul-hr/Event-management-system">
-<img src="https://github-stats-extended.vercel.app/api/pin/?username=ratul-hr&repo=Event-management-system&theme=tokyonight&hide_border=true" width="85%" />
-</a>
-
-<br/><br/>
-
-<!-- GitHub Profile Statistics -->
-
-<img src="https://github-stats-extended.vercel.app/api?username=ratul-hr&show_icons=true&theme=tokyonight&hide_border=true" height="180"/>
-
-<br/><br/>
-
 <!-- Contribution Streak -->
 
 <img src="https://streak-stats.demolab.com/?user=ratul-hr&theme=tokyonight&hide_border=true" height="180"/>
