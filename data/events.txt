@@ -4,3 +4,4 @@
 110|Doomsday Movie|Marvel Movie|2026-12-15|2026-12-15|15:00|19:00|Uttora
 111|exam|finale|2026-12-12|2026-12-28|12:00|21:00|India
 112|Success|Many things|2026-12-12|2026-12-28|12:00|21:00|Home
+113|fresh|today|2026-07-18|2026-08-18|01:00|17:00|Uttora
