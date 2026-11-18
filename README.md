@@ -266,8 +266,8 @@ This project demonstrates several important concepts of C programming and softwa
 
 <div align="center">
 
-<a href="https://github.com/mahdibuilds">
-<img src="https://github.com/mahdibuilds.png" width="110px;" alt="Mehedi H. Faysal"/>
+<a href="https://github.com/MehediHFaysal">
+<img src="https://github.com/MehediHFaysal.png" width="110px;" alt="Mehedi H. Faysal"/>
 <br/>
 <b>Mehedi H. Faysal</b>
 </a>
