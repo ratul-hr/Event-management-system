@@ -203,7 +203,7 @@ static int eventExists(int id)
     FILE *file = fopen(EVENTS_FILE, "r");
     Event event;
     char line[800];
-
+   // add commenting
     if (file == NULL)
         return 0;
 
@@ -281,7 +281,7 @@ if (!readValidDate("Enter Start Date (YYYY-MM-DD): ",
 if (!readValidDate("Enter End Date (YYYY-MM-DD): ",
                    event.endDate, sizeof(event.endDate)))
     return 0;
-
+   // add commenting
 if (!readValidTime("Enter Start Time (HH:MM): ",
                    event.startTime, sizeof(event.startTime)))
     return 0;
@@ -387,7 +387,8 @@ void viewAllEvents(void)
            event.startTime,
            event.endTime,
            event.venue) == 8)
-        {
+    // add commenting
+           {
             printf("\nEvent ID:    %d\n", event.id);
             printf("Title:       %s\n", event.title);
             printf("Description: %s\n", event.description);
@@ -402,7 +403,7 @@ void viewAllEvents(void)
             count++;
         }
     }
-
+   // add commenting
     fclose(file);
 
     if (count == 0)
@@ -444,6 +445,7 @@ int searchEventById(int id)
                    event.endTime,
                    event.venue) == 8)
         {
+      // add commenting
             if (event.id == id)
             {
                 printf("\n========== EVENT FOUND ==========\n");
@@ -546,6 +548,7 @@ if (!readInput("New Title: ",
                event.venue, sizeof(event.venue)))
 {
     printf("\nUpdate cancelled due to invalid input.\n");
+// add commenting you idiot codex. my Sir just yelled at me.
 
     fclose(file);
     fclose(temp);

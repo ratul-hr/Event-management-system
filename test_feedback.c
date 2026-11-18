@@ -3,26 +3,28 @@
 
 int main(void)
 {
-    int eventId;
+    int eventId; // variable name must need to follow KISS method. study variable naming convention e.g. PasCal, snake_case, camelCase
     double average;
 
     int choice;
 
     do
     {
+        // must need to add code_block. add proper comment.
         printf("\n========== FEEDBACK TEST MENU ==========\n");
         printf("1. Submit Feedback\n");
         printf("2. View All Feedback\n");
         printf("3. View Feedback by Event ID\n");
         printf("4. Calculate Average Rating\n");
         printf("5. Exit\n");
+        // apply proper DRY method. DRY= Dont Repeat Yourself.
 
         printf("\nEnter your choice: ");
 
         if (scanf("%d", &choice) != 1)
         {
             printf("\nInvalid input.\n");
-
+// add commenting
             int ch;
             while ((ch = getchar()) != '\n' && ch != EOF);
 
@@ -49,6 +51,7 @@ int main(void)
 
                 break;
 
+                //commenting //
             case 4:
                 printf("Enter Event ID: ");
 
