@@ -4,9 +4,16 @@
 #include <ctype.h>
 #include "../include/event.h"
 
-/* Function prototype */
+/*
+ * Event CRUD module:
+ * Stores event records in a pipe-delimited text file and provides
+ * validation, create, list, search, update, and delete operations.
+ */
+
+/* Forward declaration used by the validation helpers. */
 static int readInput(const char *prompt, char *buffer, size_t size);
 
+/* Text files used for event storage and atomic update/delete workflows. */
 #define EVENTS_FILE "data/events.txt"
 #define TEMP_FILE "data/events.tmp"
 
@@ -98,6 +105,7 @@ static int isValidEventSchedule(const Event *event)
 {
     int dateComparison;
 
+    /* Lexicographic comparison works because dates use YYYY-MM-DD format. */
     dateComparison = strcmp(event->startDate, event->endDate);
 
     /* End date cannot be before start date. */
@@ -119,6 +127,7 @@ static int isValidEventSchedule(const Event *event)
 static int readValidDate(const char *prompt,
                          char *buffer, size_t size)
 {
+    /* Keep prompting until the date is valid or input is cancelled. */
     while (1)
     {
         if (!readInput(prompt, buffer, size))
@@ -136,6 +145,7 @@ static int readValidDate(const char *prompt,
 static int readValidTime(const char *prompt,
                          char *buffer, size_t size)
 {
+    /* Keep prompting until the time is valid or input is cancelled. */
     while (1)
     {
         if (!readInput(prompt, buffer, size))
@@ -207,6 +217,7 @@ static int eventExists(int id)
     if (file == NULL)
         return 0;
 
+    /* Parse each record and compare its ID with the requested ID. */
     while (fgets(line, sizeof(line), file) != NULL)
     {
         if (sscanf(line,
@@ -261,10 +272,10 @@ int createEvent(void)
 
     printf("\n========== CREATE NEW EVENT ==========\n\n");
 
-    /* Generate a unique event ID. */
+    /* Start from the largest stored ID and allocate the next one. */
     event.id = generateEventId();
 
-    /* Collect event information. */
+    /* Collect and validate the event title and description. */
     if (!readInput("Enter Event Title: ",
                    event.title, sizeof(event.title)))
         return 0;
@@ -273,7 +284,7 @@ int createEvent(void)
                    event.description, sizeof(event.description)))
         return 0;
 
-    /* Collect event schedule information. */
+/* Collect and validate the complete event schedule. */
 if (!readValidDate("Enter Start Date (YYYY-MM-DD): ",
                    event.startDate, sizeof(event.startDate)))
     return 0;
@@ -290,7 +301,7 @@ if (!readValidTime("Enter End Time (HH:MM): ",
                    event.endTime, sizeof(event.endTime)))
     return 0;
 
-/* Validate the complete event schedule. */
+/* Prevent an event from ending before or at the start of an earlier schedule. */
 if (!isValidEventSchedule(&event))
 {
     printf("\nInvalid schedule! End date and time must be "
@@ -302,14 +313,14 @@ if (!isValidEventSchedule(&event))
                    event.venue, sizeof(event.venue)))
         return 0;
 
-    /* Check whether the generated ID already exists. */
+    /* Guard against an ID collision before appending the record. */
     if (eventExists(event.id))
     {
         printf("\nError: Event ID already exists.\n");
         return 0;
     }
 
-    /* Open the file in append mode. */
+    /* Open storage in append mode so existing records remain unchanged. */
     file = fopen(EVENTS_FILE, "a");
 
     if (file == NULL)
@@ -318,7 +329,7 @@ if (!isValidEventSchedule(&event))
         return 0;
     }
 
-    /* Save the event record. */
+    /* Write one pipe-delimited record to the event storage file. */
     if (fprintf(file, "%d|%s|%s|%s|%s|%s|%s|%s\n",
             event.id,
             event.title,
@@ -365,6 +376,7 @@ void viewAllEvents(void)
     char line[800];
     int count = 0;
 
+    /* The file being absent means no events have been created yet. */
     file = fopen(EVENTS_FILE, "r");
 
     if (file == NULL)
@@ -375,6 +387,7 @@ void viewAllEvents(void)
 
     printf("\n========== ALL EVENTS ==========\n");
 
+    /* Parse and print each valid pipe-delimited event record. */
     while (fgets(line, sizeof(line), file) != NULL)
     {
        if (sscanf(line,
@@ -423,6 +436,7 @@ int searchEventById(int id)
     Event event;
     char line[800];
 
+    /* Open the event record file before scanning for the ID. */
     file = fopen(EVENTS_FILE, "r");
 
     if (file == NULL)
@@ -433,6 +447,7 @@ int searchEventById(int id)
 
     while (fgets(line, sizeof(line), file) != NULL)
     {
+        /* A record is searchable only if all eight fields parse correctly. */
         if (sscanf(line,
                    "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^\n]",
                    &event.id,
@@ -483,6 +498,7 @@ int updateEvent(int id)
     char line[800];
     int found = 0;
 
+    /* Read all existing records and write updated output to a temporary file. */
     file = fopen(EVENTS_FILE, "r");
 
     if (file == NULL)
@@ -502,6 +518,7 @@ int updateEvent(int id)
 
     while (fgets(line, sizeof(line), file) != NULL)
     {
+        /* Parse valid records so only the matching event can be changed. */
         if (sscanf(line,
            "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^\n]",
                  &event.id,
@@ -519,6 +536,7 @@ int updateEvent(int id)
 
                 printf("\n========== UPDATE EVENT ==========\n");
 
+                /* Show the existing values before collecting replacements. */
                 printf("\nCurrent Event Details:\n");
                 printf("Title:       %s\n", event.title);
                 printf("Description: %s\n", event.description);
@@ -530,6 +548,7 @@ int updateEvent(int id)
 
                 printf("\nEnter New Event Details:\n");
 
+/* Replace all editable fields only after validating each input. */
 if (!readInput("New Title: ",
                event.title, sizeof(event.title)) ||
     !readInput("New Description: ",
@@ -598,7 +617,7 @@ if (!isValidEventSchedule(&event))
             }
         }
     }
-    /* Check for reading errors. */
+    /* Stop and clean up if the original file encountered a read error. */
     if (ferror(file))
     {
         printf("\nError reading event file.\n");
@@ -627,6 +646,7 @@ if (!isValidEventSchedule(&event))
     }
 
     /* Replace the original file safely using a backup. */
+    /* Keep the previous file as a backup until replacement succeeds. */
     remove("data/events.bak");
 
     if (rename(EVENTS_FILE, "data/events.bak") != 0)
@@ -646,6 +666,7 @@ if (!isValidEventSchedule(&event))
         return 0;
     }
 
+    /* The backup is no longer needed after a successful atomic replacement. */
     remove("data/events.bak");
 
     printf("\nEvent updated successfully!\n");
