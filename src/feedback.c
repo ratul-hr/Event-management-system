@@ -5,8 +5,19 @@
 #include <ctype.h>
 #include "../include/feedback.h"
 
+/*
+ * Feedback module:
+ * Stores feedback for existing events in a pipe-delimited text file.
+ * Supports submission, viewing, event filtering, and rating averages.
+ */
+
+/* Pipe-delimited feedback storage file. */
 #define FEEDBACK_FILE "data/feedback.txt"
-/* Read and validate user input. */
+
+/*
+ * Read one line of text safely and reject empty values or
+ * the pipe character used as a field separator.
+ */
 static int readInput(const char *prompt, char *buffer, size_t size)
 {
     size_t length;
@@ -21,10 +32,12 @@ static int readInput(const char *prompt, char *buffer, size_t size)
 
     if (length > 0 && buffer[length - 1] == '\n')
     {
+        /* Convert fgets's newline terminator into a null terminator. */
         buffer[length - 1] = '\0';
     }
     else if (!feof(stdin))
     {
+        /* Discard the remainder of an overlong input line. */
         while ((ch = getchar()) != '\n' && ch != EOF);
         printf("Input is too long. Try again.\n");
         return 0;
@@ -45,7 +58,10 @@ static int readInput(const char *prompt, char *buffer, size_t size)
     return 1;
 }
 
-/* Generate a unique feedback ID. */
+/*
+ * Generate the next feedback ID by finding the largest ID already
+ * stored in the feedback file.
+ */
 static int generateFeedbackId(void)
 {
     FILE *file;
@@ -71,6 +87,10 @@ static int generateFeedbackId(void)
 
 
 
+/*
+ * Collect a rating and comment for an existing event,
+ * then append the feedback record to the storage file.
+ */
 int submitFeedback(void)
 {
     Feedback feedback;
@@ -78,7 +98,7 @@ int submitFeedback(void)
 
     printf("\n========== SUBMIT FEEDBACK ==========\n");
 
-    /* Get the event ID. */
+    /* Read and validate the event ID before requesting more feedback data. */
     printf("Enter Event ID: ");
 
     if (scanf("%d", &feedback.eventId) != 1)
@@ -97,7 +117,7 @@ int submitFeedback(void)
         return 0;
     }
 
-    /* Verify that the event exists. */
+    /* A feedback record is allowed only for an existing event. */
     printf("\nChecking event...\n");
 
     if (!searchEventById(feedback.eventId))
@@ -106,7 +126,7 @@ int submitFeedback(void)
         return 0;
     }
 
-    /* Get rating. */
+    /* Read a numeric rating within the supported 1-to-5 scale. */
     printf("\nEnter Rating (1-5): ");
 
     if (scanf("%d", &feedback.rating) != 1)
@@ -125,7 +145,7 @@ int submitFeedback(void)
         return 0;
     }
 
-    /* Get written comment. */
+    /* Read the optional text comment while enforcing safe input limits. */
     if (!readInput("Enter Your Feedback: ",
                    feedback.comment,
                    sizeof(feedback.comment)))
@@ -133,10 +153,10 @@ int submitFeedback(void)
         return 0;
     }
 
-    /* Generate feedback ID. */
+    /* Allocate an ID immediately before appending the new record. */
     feedback.feedbackId = generateFeedbackId();
 
-    /* Open feedback file. */
+    /* Append mode preserves all previously submitted feedback records. */
     file = fopen(FEEDBACK_FILE, "a");
 
     if (file == NULL)
@@ -145,7 +165,7 @@ int submitFeedback(void)
         return 0;
     }
 
-    /* Save feedback. */
+    /* Store fields in the format: feedbackId|eventId|rating|comment. */
     if (fprintf(file, "%d|%d|%d|%s\n",
                 feedback.feedbackId,
                 feedback.eventId,
@@ -168,6 +188,7 @@ int submitFeedback(void)
 
 
 
+/* Display every valid feedback record in file order. */
 void viewAllFeedback(void)
 {
     Feedback feedback;
@@ -185,6 +206,7 @@ void viewAllFeedback(void)
         return;
     }
 
+    /* Parse each record and print only records with all fields present. */
     while (fgets(line, sizeof(line), file))
     {
         if (sscanf(line, "%d|%d|%d|%299[^\n]",
@@ -218,6 +240,10 @@ void viewAllFeedback(void)
 
 
 
+/*
+ * Display feedback for one event ID and report the number of matches.
+ * The event ID itself is passed in by the feedback test menu.
+ */
 void viewFeedbackByEvent(int eventId)
 {
     Feedback feedback;
@@ -236,6 +262,7 @@ void viewFeedbackByEvent(int eventId)
         return;
     }
 
+    /* Scan feedback records and print those associated with eventId. */
     while (fgets(line, sizeof(line), file))
     {
         if (sscanf(line, "%d|%d|%d|%299[^\n]",
@@ -272,6 +299,10 @@ void viewFeedbackByEvent(int eventId)
 
 
 
+/*
+ * Calculate the arithmetic mean rating for an event.
+ * Returns -1.0 when the feedback file is unavailable or no ratings exist.
+ */
 double calculateAverageRating(int eventId)
 {
     Feedback feedback;
@@ -289,6 +320,7 @@ double calculateAverageRating(int eventId)
         return -1.0;
     }
 
+    /* Accumulate ratings only for feedback belonging to eventId. */
     while (fgets(line, sizeof(line), file))
     {
         if (sscanf(line, "%d|%d|%d|%299[^\n]",
