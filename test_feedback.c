@@ -8,24 +8,15 @@
 
 int main(void)
 {
-<<<<<<< HEAD
-    int eventId; // variable name must need to follow KISS method. study variable naming convention e.g. PasCal, snake_case, camelCase
-    double average;
-=======
     int eventId;    /* Event ID entered for feedback queries. */
     double average; /* Calculated average rating for an event. */
->>>>>>> bddb7c8250c769580c5a538ffaf9784222f2fe3f
 
     int choice;     /* Selected feedback test menu option. */
 
     /* Continue displaying the menu until Exit is selected. */
     do
     {
-<<<<<<< HEAD
-        // must need to add code_block. add proper comment.
-=======
         /* Display the available feedback test operations. */
->>>>>>> bddb7c8250c769580c5a538ffaf9784222f2fe3f
         printf("\n========== FEEDBACK TEST MENU ==========\n");
         printf("1. Submit Feedback\n");
         printf("2. View All Feedback\n");
@@ -43,13 +34,8 @@ int main(void)
         if (scanf("%d", &choice) != 1)
         {
             printf("\nInvalid input.\n");
-<<<<<<< HEAD
-// add commenting
-            int ch;
-=======
 
             int ch; /* Character used to discard invalid input. */
->>>>>>> bddb7c8250c769580c5a538ffaf9784222f2fe3f
             while ((ch = getchar()) != '\n' && ch != EOF);
 
             continue;
