@@ -340,14 +340,51 @@ if (!isValidEventSchedule(&event))
         return 0;
     }
 
-    /* Open storage in append mode so existing records remain unchanged. */
-    file = fopen(EVENTS_FILE, "a");
+    /* Check whether the existing file ends with a newline. */
+FILE *checkFile = fopen(EVENTS_FILE, "rb");
 
-    if (file == NULL)
+if (checkFile != NULL)
+{
+    fseek(checkFile, 0, SEEK_END);
+    long fileSize = ftell(checkFile);
+
+    if (fileSize > 0)
     {
-        printf("\nError: Unable to open event storage file.\n");
-        return 0;
+        fseek(checkFile, -1, SEEK_END);
+        int lastChar = fgetc(checkFile);
+
+        fclose(checkFile);
+
+        if (lastChar != '\n')
+        {
+            FILE *fixFile = fopen(EVENTS_FILE, "a");
+
+            if (fixFile == NULL)
+            {
+                printf("\nError: Unable to fix event storage file.\n");
+                return 0;
+            }
+
+            fputc('\n', fixFile);
+            fclose(fixFile);
+        }
     }
+    else
+    {
+        fclose(checkFile);
+    }
+}
+
+/* Open storage in append mode so existing records remain unchanged. */
+file = fopen(EVENTS_FILE, "a");
+
+if (file == NULL)
+{
+    printf("\nError: Unable to open event storage file.\n");
+    return 0;
+}
+
+
 
     /* Write one pipe-delimited record to the event storage file. */
     if (fprintf(file, "%d|%s|%s|%s|%s|%s|%s|%s\n",

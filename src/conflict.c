@@ -5,9 +5,16 @@
 
 #define EVENTS_FILE "data/events.txt"
 
-/* Compare venue names without considering letter case. */
+/* Compare venue names while ignoring letter case and surrounding spaces. */
 static int isSameVenue(const char *venue1, const char *venue2)
 {
+    /* Skip leading spaces. */
+    while (isspace((unsigned char)*venue1))
+        venue1++;
+
+    while (isspace((unsigned char)*venue2))
+        venue2++;
+
     while (*venue1 && *venue2)
     {
         if (tolower((unsigned char)*venue1) !=
@@ -19,6 +26,13 @@ static int isSameVenue(const char *venue1, const char *venue2)
         venue1++;
         venue2++;
     }
+
+    /* Ignore trailing spaces. */
+    while (isspace((unsigned char)*venue1))
+        venue1++;
+
+    while (isspace((unsigned char)*venue2))
+        venue2++;
 
     return *venue1 == '\0' && *venue2 == '\0';
 }
