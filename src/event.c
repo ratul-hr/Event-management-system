@@ -3,6 +3,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "../include/event.h"
+#include "../include/conflict.h"
 
 /*
  * Event CRUD module:
@@ -312,6 +313,25 @@ if (!isValidEventSchedule(&event))
     if (!readInput("Enter Event Venue: ",
                    event.venue, sizeof(event.venue)))
         return 0;
+    /* Check whether the venue is already booked for this schedule. */
+    int conflictResult = checkSchedulingConflict(&event, -1);
+
+    if (conflictResult == 1)
+    {
+        printf("\n======================================\n");
+        printf("   VENUE SCHEDULING CONFLICT!\n");
+        printf("======================================\n");
+        printf("This venue is already booked during\n");
+        printf("the selected event schedule.\n");
+        printf("Please choose another venue or schedule.\n");
+        printf("======================================\n");
+        return 0;
+    }
+    else if (conflictResult == -1)
+    {
+        printf("\nError: Unable to check scheduling conflicts.\n");
+        return 0;
+    }
 
     /* Guard against an ID collision before appending the record. */
     if (eventExists(event.id))
@@ -587,6 +607,37 @@ if (!isValidEventSchedule(&event))
 
     return 0;
 }
+
+
+                /* Check for venue conflicts while excluding this event's own ID. */
+                int conflictResult = checkSchedulingConflict(&event, id);
+
+                if (conflictResult == 1)
+                {
+                    printf("\n======================================\n");
+                    printf("   VENUE SCHEDULING CONFLICT!\n");
+                    printf("======================================\n");
+                    printf("The updated venue is already booked\n");
+                    printf("during the selected event schedule.\n");
+                    printf("Please choose another venue or schedule.\n");
+                    printf("======================================\n");
+
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
+
+                    return 0;
+                }
+                else if (conflictResult == -1)
+                {
+                    printf("\nError: Unable to check scheduling conflicts.\n");
+
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
+
+                    return 0;
+                }
             }
 
             if (fprintf(temp, "%d|%s|%s|%s|%s|%s|%s|%s\n",
