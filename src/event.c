@@ -3,6 +3,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "../include/event.h"
+#include "../include/conflict.h"
 
 /*
  * Event CRUD module:
@@ -312,6 +313,25 @@ if (!isValidEventSchedule(&event))
     if (!readInput("Enter Event Venue: ",
                    event.venue, sizeof(event.venue)))
         return 0;
+    /* Check whether the venue is already booked for this schedule. */
+    int conflictResult = checkSchedulingConflict(&event, -1);
+
+    if (conflictResult == 1)
+    {
+        printf("\n======================================\n");
+        printf("   VENUE SCHEDULING CONFLICT!\n");
+        printf("======================================\n");
+        printf("This venue is already booked during\n");
+        printf("the selected event schedule.\n");
+        printf("Please choose another venue or schedule.\n");
+        printf("======================================\n");
+        return 0;
+    }
+    else if (conflictResult == -1)
+    {
+        printf("\nError: Unable to check scheduling conflicts.\n");
+        return 0;
+    }
 
     /* Guard against an ID collision before appending the record. */
     if (eventExists(event.id))
@@ -320,14 +340,51 @@ if (!isValidEventSchedule(&event))
         return 0;
     }
 
-    /* Open storage in append mode so existing records remain unchanged. */
-    file = fopen(EVENTS_FILE, "a");
+    /* Check whether the existing file ends with a newline. */
+FILE *checkFile = fopen(EVENTS_FILE, "rb");
 
-    if (file == NULL)
+if (checkFile != NULL)
+{
+    fseek(checkFile, 0, SEEK_END);
+    long fileSize = ftell(checkFile);
+
+    if (fileSize > 0)
     {
-        printf("\nError: Unable to open event storage file.\n");
-        return 0;
+        fseek(checkFile, -1, SEEK_END);
+        int lastChar = fgetc(checkFile);
+
+        fclose(checkFile);
+
+        if (lastChar != '\n')
+        {
+            FILE *fixFile = fopen(EVENTS_FILE, "a");
+
+            if (fixFile == NULL)
+            {
+                printf("\nError: Unable to fix event storage file.\n");
+                return 0;
+            }
+
+            fputc('\n', fixFile);
+            fclose(fixFile);
+        }
     }
+    else
+    {
+        fclose(checkFile);
+    }
+}
+
+/* Open storage in append mode so existing records remain unchanged. */
+file = fopen(EVENTS_FILE, "a");
+
+if (file == NULL)
+{
+    printf("\nError: Unable to open event storage file.\n");
+    return 0;
+}
+
+
 
     /* Write one pipe-delimited record to the event storage file. */
     if (fprintf(file, "%d|%s|%s|%s|%s|%s|%s|%s\n",
@@ -587,6 +644,37 @@ if (!isValidEventSchedule(&event))
 
     return 0;
 }
+
+
+                /* Check for venue conflicts while excluding this event's own ID. */
+                int conflictResult = checkSchedulingConflict(&event, id);
+
+                if (conflictResult == 1)
+                {
+                    printf("\n======================================\n");
+                    printf("   VENUE SCHEDULING CONFLICT!\n");
+                    printf("======================================\n");
+                    printf("The updated venue is already booked\n");
+                    printf("during the selected event schedule.\n");
+                    printf("Please choose another venue or schedule.\n");
+                    printf("======================================\n");
+
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
+
+                    return 0;
+                }
+                else if (conflictResult == -1)
+                {
+                    printf("\nError: Unable to check scheduling conflicts.\n");
+
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
+
+                    return 0;
+                }
             }
 
             if (fprintf(temp, "%d|%s|%s|%s|%s|%s|%s|%s\n",
