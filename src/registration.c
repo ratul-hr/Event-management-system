@@ -5,8 +5,8 @@
 
 #include "../include/registration.h"
 
-#define USER_FILE "data/users.txt"
-#define TEMP_FILE "data/users.tmp"
+#define REGISTRATIONS_FILE "data/registrations.txt"
+#define TEMP_FILE "data/registrations.tmp"
 
 // Read a string safely
 void readInput(char *buffer, int size) {
@@ -49,36 +49,40 @@ int getNextRegistrationId(void) {
     Registration r;
     int maxId = 0;
 
-    fp = fopen(USER_FILE, "r");
+    fp = fopen(REGISTRATIONS_FILE, "r");
 
     if (fp == NULL) {
         return 1;
     }
 
-    while (fscanf(fp, "%d|%d|%99[^|]|%99[^|]|%19[^\n]\n",
-                  &r.registrationId,
-                  &r.eventId,
-                  r.name,
-                  r.email,
-                  r.phone) == 5) {
-
-        if (r.registrationId > maxId) {
-            maxId = r.registrationId;
-        }
+while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
+              &r.registrationId,
+              &r.eventId,
+              &r.userId,
+              r.name,
+              r.email,
+              r.phone) == 6)
+{
+    if (r.registrationId > maxId)
+    {
+        maxId = r.registrationId;
     }
+}
 
     fclose(fp);
     return maxId + 1;
 }
 
 // Register a participant for an event
-void registerForEvent(void) {
+void registerForEvent(int userId) {
     FILE *fp;
     Registration r;
 
     printf("\n========== EVENT REGISTRATION ==========\n");
 
     r.registrationId = getNextRegistrationId();
+
+    r.userId = userId;
 
     r.eventId = readPositiveInt("Enter Event ID: ");
 
@@ -111,19 +115,20 @@ void registerForEvent(void) {
         return;
     }
 
-    fp = fopen(USER_FILE, "a");
+    fp = fopen(REGISTRATIONS_FILE, "a");
 
     if (fp == NULL) {
-        printf("Error opening users.txt!\n");
+        printf("Error opening registrations.txt!\n");
         return;
     }
 
-    fprintf(fp, "%d|%d|%s|%s|%s\n",
-            r.registrationId,
-            r.eventId,
-            r.name,
-            r.email,
-            r.phone);
+    fprintf(fp, "%d|%d|%d|%s|%s|%s\n",
+        r.registrationId,
+        r.eventId,
+        r.userId,
+        r.name,
+        r.email,
+        r.phone);
 
     fclose(fp);
 
@@ -137,7 +142,7 @@ void viewAllRegistrations(void) {
     Registration r;
     int found = 0;
 
-    fp = fopen(USER_FILE, "r");
+    fp = fopen(REGISTRATIONS_FILE, "r");
 
     if (fp == NULL) {
         printf("\nNo registration records found.\n");
@@ -146,27 +151,29 @@ void viewAllRegistrations(void) {
 
     printf("\n============= ALL REGISTRATIONS =============\n");
 
-    printf("%-10s %-10s %-20s %-25s %-15s\n",
-           "Reg ID", "Event ID", "Name", "Email", "Phone");
+    printf("%-10s %-10s %-10s %-20s %-25s %-15s\n",
+       "Reg ID", "Event ID", "User ID","Name", "Email", "Phone");
 
     printf("--------------------------------------------------------------------------\n");
 
-    while (fscanf(fp, "%d|%d|%99[^|]|%99[^|]|%19[^\n]\n",
-                  &r.registrationId,
-                  &r.eventId,
-                  r.name,
-                  r.email,
-                  r.phone) == 5) {
+while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
+              &r.registrationId,
+              &r.eventId,
+              &r.userId,
+              r.name,
+              r.email,
+              r.phone) == 6)
+{
+    printf("%-10d %-10d %-10d %-20s %-25s %-15s\n",
+           r.registrationId,
+           r.eventId,
+           r.userId,
+           r.name,
+           r.email,
+           r.phone);
 
-        printf("%-10d %-10d %-20s %-25s %-15s\n",
-               r.registrationId,
-               r.eventId,
-               r.name,
-               r.email,
-               r.phone);
-
-        found = 1;
-    }
+    found = 1;
+}
 
     if (!found) {
         printf("No registrations available.\n");
@@ -181,33 +188,35 @@ void searchRegistrationById(int id) {
     Registration r;
     int found = 0;
 
-    fp = fopen(USER_FILE, "r");
+    fp = fopen(REGISTRATIONS_FILE, "r");
 
     if (fp == NULL) {
         printf("No registration records found.\n");
         return;
     }
 
-    while (fscanf(fp, "%d|%d|%99[^|]|%99[^|]|%19[^\n]\n",
-                  &r.registrationId,
-                  &r.eventId,
-                  r.name,
-                  r.email,
-                  r.phone) == 5) {
+    while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
+              &r.registrationId,
+              &r.eventId,
+              &r.userId,
+              r.name,
+              r.email,
+              r.phone) == 6)
+{
+    if (r.registrationId == id)
+    {
+        printf("\n========== REGISTRATION DETAILS ==========\n");
+        printf("Registration ID : %d\n", r.registrationId);
+        printf("Event ID        : %d\n", r.eventId);
+        printf("User ID         : %d\n", r.userId);
+        printf("Participant     : %s\n", r.name);
+        printf("Email           : %s\n", r.email);
+        printf("Phone           : %s\n", r.phone);
 
-        if (r.registrationId == id) {
-
-            printf("\n========== REGISTRATION DETAILS ==========\n");
-            printf("Registration ID : %d\n", r.registrationId);
-            printf("Event ID        : %d\n", r.eventId);
-            printf("Participant     : %s\n", r.name);
-            printf("Email           : %s\n", r.email);
-            printf("Phone           : %s\n", r.phone);
-
-            found = 1;
-            break;
-        }
+        found = 1;
+        break;
     }
+}
 
     if (!found) {
         printf("\nRegistration not found!\n");
@@ -222,7 +231,7 @@ void cancelRegistration(int id) {
     Registration r;
     int found = 0;
 
-    fp = fopen(USER_FILE, "r");
+    fp = fopen(REGISTRATIONS_FILE, "r");
 
     if (fp == NULL) {
         printf("No registration records found.\n");
@@ -237,31 +246,36 @@ void cancelRegistration(int id) {
         return;
     }
 
-    while (fscanf(fp, "%d|%d|%99[^|]|%99[^|]|%19[^\n]\n",
-                  &r.registrationId,
-                  &r.eventId,
-                  r.name,
-                  r.email,
-                  r.phone) == 5) {
-
-        if (r.registrationId == id) {
-            found = 1;
-        } else {
-            fprintf(temp, "%d|%d|%s|%s|%s\n",
-                    r.registrationId,
-                    r.eventId,
-                    r.name,
-                    r.email,
-                    r.phone);
-        }
+while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
+              &r.registrationId,
+              &r.eventId,
+              &r.userId,
+              r.name,
+              r.email,
+              r.phone) == 6)
+{
+    if (r.registrationId == id)
+    {
+        found = 1;
     }
+    else
+    {
+        fprintf(temp, "%d|%d|%d|%s|%s|%s\n",
+                r.registrationId,
+                r.eventId,
+                r.userId,
+                r.name,
+                r.email,
+                r.phone);
+    }
+}
 
     fclose(fp);
     fclose(temp);
 
     if (found) {
-        if (remove(USER_FILE) == 0 &&
-            rename(TEMP_FILE, USER_FILE) == 0) {
+        if (remove(REGISTRATIONS_FILE) == 0 &&
+            rename(TEMP_FILE, REGISTRATIONS_FILE) == 0) {
             printf("\nRegistration cancelled successfully!\n");
         } else {
             printf("Error updating registration file!\n");
@@ -271,3 +285,89 @@ void cancelRegistration(int id) {
         printf("\nRegistration ID not found!\n");
     }
 }
+
+
+
+
+/* Allow a user to cancel only their own registration. */
+void cancelRegistrationForUser(int id, int userId)
+{
+    FILE *fp = fopen(REGISTRATIONS_FILE, "r");
+
+    if (fp == NULL)
+    {
+        printf("\nNo registration records found.\n");
+        return;
+    }
+
+    FILE *temp = fopen(TEMP_FILE, "w");
+
+    if (temp == NULL)
+    {
+        printf("\nError creating temporary file.\n");
+        fclose(fp);
+        return;
+    }
+
+    Registration r;
+    int found = 0;
+    int authorized = 0;
+
+    while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
+                  &r.registrationId,
+                  &r.eventId,
+                  &r.userId,
+                  r.name,
+                  r.email,
+                  r.phone) == 6)
+    {
+        if (r.registrationId == id)
+        {
+            found = 1;
+
+            if (r.userId == userId)
+            {
+                authorized = 1;
+                continue;
+            }
+        }
+
+        fprintf(temp, "%d|%d|%d|%s|%s|%s\n",
+                r.registrationId,
+                r.eventId,
+                r.userId,
+                r.name,
+                r.email,
+                r.phone);
+    }
+
+    fclose(fp);
+    fclose(temp);
+
+    if (!found)
+    {
+        remove(TEMP_FILE);
+        printf("\nRegistration ID not found.\n");
+        return;
+    }
+
+    if (!authorized)
+    {
+        remove(TEMP_FILE);
+        printf("\nAccess denied: This registration does not belong to you.\n");
+        return;
+    }
+
+    if (remove(REGISTRATIONS_FILE) == 0 &&
+        rename(TEMP_FILE, REGISTRATIONS_FILE) == 0)
+    {
+        printf("\nYour registration was cancelled successfully!\n");
+    }
+    else
+    {
+        printf("\nError updating registration file.\n");
+    }
+}
+
+
+
