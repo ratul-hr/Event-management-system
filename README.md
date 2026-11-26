@@ -133,28 +133,38 @@ Store application data using C file handling so that records remain available ac
 The project follows a modular structure to maintain code organization, readability, and maintainability.
 
 ```text
-EEvent-management-system/
-├── 📂 include/              # Header declarations (.h)
-│   ├── 📄 event.h           # Event data structures & CRUD prototypes
-│   ├── 📄 registration.h    # Participant registration module specs
-│   ├── 📄 feedback.h        # Feedback collection module prototypes
-│   └── 📄 utils.h           # Conflict detection & helper algorithms
+Event-management-system/
+├── 📂 include/                  # Header declarations (.h)
+│   ├── 📄 auth.h                # Authentication declarations
+│   ├── 📄 event.h               # Event data structures & CRUD prototypes
+│   ├── 📄 registration.h        # Participant registration module specs
+│   ├── 📄 feedback.h            # Feedback collection module prototypes
+│   └── 📄 conflict.h            # Conflict detection & helper algorithms
 │ 
-├── 📂 src/                  # Implementation source code (.c)
-│   ├── 📄 main.c            # CLI main menu loop & controller driver
-│   ├── 📄 event.c           # Event management execution logic
-│   ├── 📄 registration.c    # Participant registration logic
-│   ├── 📄 feedback.c        # Feedback handling engine
-│   └── 📄 utils.c           # Automated scheduling collision handler
+├── 📂 src/                      # Implementation source code (.c)
+│   ├── 📄 main.c                # Main application menu and integration
+│   ├── 📄 auth.c                # Authentication and account management
+│   ├── 📄 event.c               # Event management and CRUD operations
+│   ├── 📄 registration.c        # Event registration management
+│   ├── 📄 feedback.c            # Feedback handling engine
+│   └── 📄 conflict.c            # Automated scheduling collision handler
 │ 
-├── 📂 data/                 # Persistent local flat-file storage
-│   ├── 📄 events.txt        # Stored event records
-│   ├── 📄 users.txt         # Registered participant database
-│   └── 📄 feedback.txt      # Collected review and rating logs
+├── 📂 data/                     # Persistent local flat-file storage
+│   ├── 📄 events.txt            # Stored event records
+│   ├── 📄 registrations.txt     # Participant registration records
+│   ├── 📄 users.txt             # User accounts and authentication data
+│   └── 📄 feedback.txt          # Collected review and rating logs
+│
+├── 📂 tests/                    # Individual module test programs
+│   ├── 📄 test_auth.c           # Authentication testing
+│   ├── 📄 test_conflict.c       # Conflict detection testing
+│   ├── 📄 test_event.c          # Event CRUD testing
+│   ├── 📄 test_feedback.c       # Feedback testing
+│   └── 📄 test_registration.c   # Registration testing
 │ 
-├── 📄 .gitignore            # Excludes binaries and system trash (.exe, .o)
-├── 📄 LICENSE               # MIT Open Source License
-└── 📄 README.md             # Project documentation
+├── 📄 .gitignore                # Excludes build artifacts and workspace files
+├── 📄 LICENSE                   # MIT Open Source License
+└── 📄 README.md                 # Project documentation
 ```
 
 ---
@@ -180,7 +190,7 @@ cd Event-management-system
 Make sure GCC is installed and available in your terminal.
 
 ```bash
-gcc -std=c99 -Wall -Wextra -Iinclude src/*.c -o event_system
+gcc -std=c99 -Wall -Wextra -Wformat=2 -Iinclude src/main.c src/auth.c src/event.c src/conflict.c src/feedback.c src/registration.c -o build/event_management.exe -lbcrypt
 ```
 
 ### 4️⃣ Run the Application
@@ -188,13 +198,7 @@ gcc -std=c99 -Wall -Wextra -Iinclude src/*.c -o event_system
 **Windows (Git Bash):**
 
 ```bash
-./event_system.exe
-```
-
-**Linux / macOS:**
-
-```bash
-./event_system
+./build/event_management.exe
 ```
 
 ---
