@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include "include/registration.h"
+#include "../include/registration.h"
 
 int main()
 {

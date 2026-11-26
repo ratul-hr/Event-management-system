@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <limits.h>
-#include "include/event.h"
+#include "../include/event.h"
 
 /*
  * Read a positive event ID from stdin and reject empty, nonnumeric,

@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <string.h>
-#include "include/auth.h"
+#include "../include/auth.h"
 
 int main()
 {

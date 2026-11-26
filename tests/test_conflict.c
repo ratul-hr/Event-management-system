@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <string.h>
-#include "include/conflict.h"
+#include "../include/conflict.h"
 
 int main(void)
 {
