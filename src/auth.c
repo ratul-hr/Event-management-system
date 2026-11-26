@@ -1,4 +1,5 @@
 #include <conio.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -19,7 +20,11 @@ static int readPasswordInput(
     size_t size)
 {
     size_t length = 0;
+    size_t overflow = 0;
     int character;
+
+    if (password == NULL || size == 0)
+        return 0;
 
     printf("%s", prompt);
 
@@ -27,7 +32,12 @@ static int readPasswordInput(
     {
         if (character == '\b')
         {
-            if (length > 0)
+            if (overflow > 0)
+            {
+                overflow--;
+                printf("\b \b");
+            }
+            else if (length > 0)
             {
                 length--;
                 printf("\b \b");
@@ -35,19 +45,32 @@ static int readPasswordInput(
         }
         else if (character == 0 || character == 224)
         {
-            /* Ignore special keys. */
             _getch();
         }
-        else if (character >= 32 && character <= 126 &&
-                 length < size - 1)
+        else if (character >= 32 && character <= 126)
         {
-            password[length++] = (char)character;
+            if (length < size - 1)
+            {
+                password[length++] = (char)character;
+            }
+            else
+            {
+                overflow++;
+            }
+
             printf("*");
         }
     }
 
     password[length] = '\0';
     printf("\n");
+
+    if (overflow > 0)
+    {
+        password[0] = '\0';
+        printf("\nError: Password exceeds the maximum allowed length.\n");
+        return 0;
+    }
 
     return length > 0;
 }
@@ -115,7 +138,15 @@ int initializeAuthSystem()
 
     fclose(file);
 
-    if (!adminExists())
+    int adminStatus = adminExists();
+
+    if (adminStatus == -1)
+    {
+        printf("\nError: Unable to check administrator records.\n");
+        return 0;
+    }
+
+    if (adminStatus == 0)
     {
         if (!createAdminAccount())
         {
@@ -135,23 +166,23 @@ static int usernameExists(const char *username)
 
     if (file == NULL)
     {
-        return 0;
+        return -1;
     }
 
     User user;
 
-    while (fscanf(file, "%d|%49[^|]|%159[^|]|%9[^\n]",
-                  &user.userId,
-                  user.username,
-                  user.passwordHash,
-                  user.role) == 4)
-    {
-        if (strcmp(user.username, username) == 0)
+        while (fscanf(file, "%d|%49[^|]|%159[^|]|%9[^\n]",
+                    &user.userId,
+                    user.username,
+                    user.passwordHash,
+                    user.role) == 4)
         {
-            fclose(file);
-            return 1;
+            if (strcmp(user.username, username) == 0)
+            {
+                fclose(file);
+                return 1;
+            }
         }
-    }
 
     fclose(file);
     return 0;
@@ -167,7 +198,7 @@ static int adminExists(void)
 
     if (file == NULL)
     {
-        return 0;
+        return -1;
     }
 
     User user;
@@ -201,22 +232,52 @@ static int generateUserId()
 
     if (file == NULL)
     {
-        return maxId + 1;
+        return -1;
     }
 
-    while (fscanf(file, "%d|%49[^|]|%159[^|]|%9[^\n]",
-                  &user.userId,
-                  user.username,
-                  user.passwordHash,
-                  user.role) == 4)
+    char line[256];
+
+    while (fgets(line, sizeof(line), file) != NULL)
     {
+        int consumed = 0;
+
+        if (sscanf(line, "%d|%49[^|]|%159[^|]|%9[^\r\n]%n",
+                &user.userId,
+                user.username,
+                user.passwordHash,
+                user.role,
+                &consumed) != 4)
+        {
+            fclose(file);
+            return -1;
+        }
+
+        /* Reject unexpected characters after a record. */
+        for (int i = consumed; line[i] != '\0'; i++)
+        {
+            if (line[i] != '\r' && line[i] != '\n')
+            {
+                fclose(file);
+                return -1;
+            }
+        }
+
         if (user.userId > maxId)
         {
             maxId = user.userId;
         }
     }
+    if (ferror(file))
+    {
+        fclose(file);
+        return -1;
+    }
 
     fclose(file);
+    if (maxId == INT_MAX)
+    {
+        return -1;
+    }
 
     return maxId + 1;
 }
@@ -305,19 +366,41 @@ static int fromHex(
     unsigned char *output,
     size_t outputLength)
 {
-    for (size_t i = 0; i < outputLength; i++)
+    if (strlen(input) != outputLength * 2)
     {
-        unsigned int value;
-
-        if (sscanf(input + (i * 2), "%2x", &value) != 1)
-        {
-            return 0;
-        }
-
-        output[i] = (unsigned char)value;
+        return 0;
     }
 
-    return input[outputLength * 2] == '\0';
+    for (size_t i = 0; i < outputLength; i++)
+    {
+        unsigned char high;
+        unsigned char low;
+
+        char first = input[i * 2];
+        char second = input[i * 2 + 1];
+
+        if (first >= '0' && first <= '9')
+            high = first - '0';
+        else if (first >= 'a' && first <= 'f')
+            high = first - 'a' + 10;
+        else if (first >= 'A' && first <= 'F')
+            high = first - 'A' + 10;
+        else
+            return 0;
+
+        if (second >= '0' && second <= '9')
+            low = second - '0';
+        else if (second >= 'a' && second <= 'f')
+            low = second - 'a' + 10;
+        else if (second >= 'A' && second <= 'F')
+            low = second - 'A' + 10;
+        else
+            return 0;
+
+        output[i] = (unsigned char)((high << 4) | low);
+    }
+
+    return 1;
 }
 
 
@@ -463,12 +546,29 @@ int registerUser()
 
     printf("Enter username: ");
 
-    if (fgets(username, sizeof(username), stdin) == NULL)
+if (fgets(username, sizeof(username), stdin) == NULL)
+{
+    return 0;
+}
+
+if (strchr(username, '\n') == NULL)
+{
+    int nextCharacter = getchar();
+
+    if (nextCharacter != '\n' && nextCharacter != EOF)
     {
+        while ((nextCharacter = getchar()) != '\n' &&
+               nextCharacter != EOF)
+        {
+            /* Discard excess input. */
+        }
+
+        printf("\nError: Username is too long.\n");
         return 0;
     }
+}
 
-    username[strcspn(username, "\n")] = '\0';
+username[strcspn(username, "\n")] = '\0';
 
     if (!isValidUsername(username))
     {
@@ -477,7 +577,15 @@ int registerUser()
         return 0;
     }
 
-    if (usernameExists(username))
+int usernameStatus = usernameExists(username);
+
+    if (usernameStatus == -1)
+    {
+        printf("\nError: Unable to access the user database.\n");
+        return 0;
+    }
+
+    if (usernameStatus == 1)
     {
         printf("\nError: This username already exists.\n");
         return 0;
@@ -509,15 +617,33 @@ int registerUser()
         return 0;
     }
 
-    fprintf(
+    int newUserId = generateUserId();
+
+    if (newUserId == -1)
+    {
+        fclose(file);
+        printf("\nError: Unable to generate a user ID.\n");
+        return 0;
+    }
+
+    int writeSuccess = fprintf(
         file,
         "%d|%s|%s|user\n",
-        generateUserId(),
+        newUserId,
         username,
         encodedHash
-    );
+    ) >= 0;
 
-    fclose(file);
+    if (fclose(file) != 0)
+    {
+        writeSuccess = 0;
+    }
+
+    if (!writeSuccess)
+    {
+        printf("\nError: Unable to save user information.\n");
+        return 0;
+    }
 
     printf("\nRegistration successful!\n");
     printf("You can now log in using your credentials.\n");
@@ -546,6 +672,19 @@ static int createAdminAccount(void)
         return 0;
     }
 
+    if (strchr(username, '\n') == NULL)
+    {
+        int character;
+
+        while ((character = getchar()) != '\n' && character != EOF)
+        {
+            /* Discard excess input. */
+        }
+
+        printf("\nError: Username is too long.\n");
+        return 0;
+    }
+
     username[strcspn(username, "\n")] = '\0';
 
     if (!isValidUsername(username))
@@ -555,7 +694,14 @@ static int createAdminAccount(void)
         return 0;
     }
 
-    if (usernameExists(username))
+    int usernameStatus = usernameExists(username);
+
+    if (usernameStatus == -1)
+    {
+        printf("\nError: Unable to access the user database.\n");
+        return 0;
+    }
+    if (usernameStatus == 1)
     {
         printf("\nError: This username already exists.\n");
         return 0;
@@ -588,15 +734,33 @@ static int createAdminAccount(void)
         return 0;
     }
 
-    fprintf(
+    int newUserId = generateUserId();
+
+    if (newUserId == -1)
+    {
+        fclose(file);
+        printf("\nError: Unable to generate a user ID.\n");
+        return 0;
+    }
+
+    int writeSuccess = fprintf(
         file,
         "%d|%s|%s|admin\n",
-        generateUserId(),
+        newUserId,
         username,
         encodedHash
-    );
+    ) >= 0;
 
-    fclose(file);
+    if (fclose(file) != 0)
+    {
+        writeSuccess = 0;
+    }
+
+    if (!writeSuccess)
+    {
+        printf("\nError: Unable to save administrator information.\n");
+        return 0;
+    }
 
     printf("\nAdministrator account created successfully!\n");
 
@@ -621,12 +785,29 @@ int loginUser(User *loggedInUser)
 
     printf("Enter username: ");
 
-    if (fgets(username, sizeof(username), stdin) == NULL)
+if (fgets(username, sizeof(username), stdin) == NULL)
+{
+    return 0;
+}
+
+if (strchr(username, '\n') == NULL)
+{
+    int nextCharacter = getchar();
+
+    if (nextCharacter != '\n' && nextCharacter != EOF)
     {
+        while ((nextCharacter = getchar()) != '\n' &&
+               nextCharacter != EOF)
+        {
+            /* Discard excess input. */
+        }
+
+        printf("\nError: Username is too long.\n");
         return 0;
     }
+}
 
-    username[strcspn(username, "\n")] = '\0';
+username[strcspn(username, "\n")] = '\0';
 
     if (strlen(username) == 0)
     {
@@ -652,23 +833,23 @@ int loginUser(User *loggedInUser)
     User user;
     int authenticated = 0;
 
-    while (fscanf(file, "%d|%49[^|]|%159[^|]|%9[^\n]",
-                  &user.userId,
-                  user.username,
-                  user.passwordHash,
-                  user.role) == 4)
+while (fscanf(file, "%d|%49[^|]|%159[^|]|%9[^\n]",
+              &user.userId,
+              user.username,
+              user.passwordHash,
+              user.role) == 4)
+{
+    if (strcmp(user.username, username) == 0)
     {
-        if (strcmp(user.username, username) == 0)
+        if (verifyPassword(password, user.passwordHash))
         {
-            if (verifyPassword(password, user.passwordHash))
-            {
-                *loggedInUser = user;
-                authenticated = 1;
-            }
-
-            break;
+            *loggedInUser = user;
+            authenticated = 1;
         }
+
+        break;
     }
+}
 
     fclose(file);
 
