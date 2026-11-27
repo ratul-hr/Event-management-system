@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include <string.h>
 #include <ctype.h>
 #include "../include/event.h"
@@ -96,6 +97,57 @@ static int isValidTime(const char *time)
         return 0;
 
     return 1;
+}
+
+
+
+
+/* Check whether an event's start date and time are in the past. */
+static int isEventStartInPast(const Event *event)
+{
+    time_t currentTime;
+    struct tm *currentDateTime;
+
+    int currentYear, currentMonth, currentDay;
+    int currentHour, currentMinute;
+
+    currentTime = time(NULL);
+    currentDateTime = localtime(&currentTime);
+
+    if (currentDateTime == NULL)
+        return 1;
+
+    currentYear = currentDateTime->tm_year + 1900;
+    currentMonth = currentDateTime->tm_mon + 1;
+    currentDay = currentDateTime->tm_mday;
+    currentHour = currentDateTime->tm_hour;
+    currentMinute = currentDateTime->tm_min;
+
+    int eventYear, eventMonth, eventDay;
+    int eventHour, eventMinute;
+
+    sscanf(event->startDate, "%4d-%2d-%2d",
+           &eventYear, &eventMonth, &eventDay);
+
+    sscanf(event->startTime, "%2d:%2d",
+           &eventHour, &eventMinute);
+
+    if (eventYear < currentYear ||
+        (eventYear == currentYear && eventMonth < currentMonth) ||
+        (eventYear == currentYear && eventMonth == currentMonth &&
+         eventDay < currentDay))
+        return 1;
+
+    if (eventYear == currentYear &&
+        eventMonth == currentMonth &&
+        eventDay == currentDay)
+    {
+        if (eventHour < currentHour ||
+            (eventHour == currentHour && eventMinute < currentMinute))
+            return 1;
+    }
+
+    return 0;
 }
 
 
@@ -313,6 +365,14 @@ if (!isValidEventSchedule(&event))
     if (!readInput("Enter Event Venue: ",
                    event.venue, sizeof(event.venue)))
         return 0;
+
+    /* Prevent creating an event that starts in the past. */
+ if (isEventStartInPast(&event))
+    {
+        printf("\nInvalid schedule! Events cannot start in the past.\n");
+        return 0;
+    }   
+
     /* Check whether the venue is already booked for this schedule. */
     int conflictResult = checkSchedulingConflict(&event, -1);
 
@@ -633,18 +693,30 @@ if (!readInput("New Title: ",
     return 0;
 }
 
-if (!isValidEventSchedule(&event))
-{
-    printf("\nInvalid schedule! End date and time must be "
-           "later than start date and time.\n");
+    if (!isValidEventSchedule(&event))
+    {
+        printf("\nInvalid schedule! End date and time must be "
+            "later than start date and time.\n");
 
-    fclose(file);
-    fclose(temp);
-    remove(TEMP_FILE);
+        fclose(file);
+        fclose(temp);
+        remove(TEMP_FILE);
 
-    return 0;
-}
+        return 0;
+    }
 
+
+    /* Prevent updating an event to a schedule in the past. */
+    if (isEventStartInPast(&event))
+    {
+        printf("\nInvalid schedule! Events cannot start in the past.\n");
+
+        fclose(file);
+        fclose(temp);
+        remove(TEMP_FILE);
+
+        return 0;
+    }
 
                 /* Check for venue conflicts while excluding this event's own ID. */
                 int conflictResult = checkSchedulingConflict(&event, id);
