@@ -214,7 +214,7 @@ static int eventExists(int id)
     FILE *file = fopen(EVENTS_FILE, "r");
     Event event;
     char line[800];
-   // add commenting
+    /* An absent event file contains no existing IDs. */
     if (file == NULL)
         return 0;
 
@@ -293,7 +293,7 @@ if (!readValidDate("Enter Start Date (YYYY-MM-DD): ",
 if (!readValidDate("Enter End Date (YYYY-MM-DD): ",
                    event.endDate, sizeof(event.endDate)))
     return 0;
-   // add commenting
+/* Collect and validate the start and end times in 24-hour format. */
 if (!readValidTime("Enter Start Time (HH:MM): ",
                    event.startTime, sizeof(event.startTime)))
     return 0;
@@ -457,7 +457,7 @@ void viewAllEvents(void)
            event.startTime,
            event.endTime,
            event.venue) == 8)
-    // add commenting
+            /* Print each valid event record with its complete details. */
            {
             printf("\nEvent ID:    %d\n", event.id);
             printf("Title:       %s\n", event.title);
@@ -473,7 +473,7 @@ void viewAllEvents(void)
             count++;
         }
     }
-   // add commenting
+    /* Close the file and report whether any event records were found. */
     fclose(file);
 
     if (count == 0)
@@ -517,7 +517,7 @@ int searchEventById(int id)
                    event.endTime,
                    event.venue) == 8)
         {
-      // add commenting
+            /* Stop as soon as the requested event is found. */
             if (event.id == id)
             {
                 printf("\n========== EVENT FOUND ==========\n");
@@ -624,7 +624,7 @@ if (!readInput("New Title: ",
                event.venue, sizeof(event.venue)))
 {
     printf("\nUpdate cancelled due to invalid input.\n");
-// add commenting you idiot codex. my Sir just yelled at me.
+    /* Clean up open files and remove the temporary update record. */
 
     fclose(file);
     fclose(temp);

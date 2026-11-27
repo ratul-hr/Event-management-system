@@ -7,9 +7,16 @@
 #include "../include/feedback.h"
 #include "../include/registration.h"
 
+/*
+ * Application entry-point module:
+ * Displays menu screens, validates menu input, routes authenticated users
+ * to role-specific dashboards, and controls the main program loop.
+ */
 
+/* Display the choices available before a user signs in. */
 void showAuthenticationMenu()
 {
+    /* Authentication choices are shown before role-specific access is granted. */
     printf("\n=================================\n");
     printf("      EVENT MANAGEMENT SYSTEM\n");
     printf("=================================\n");
@@ -22,7 +29,7 @@ void showAuthenticationMenu()
 }
 
 
-
+/* Display the menu and operations available to administrators. */
 void showAdminMenu()
 {
     printf("\n=================================\n");
@@ -45,7 +52,7 @@ void showAdminMenu()
     printf("\nEnter your choice: ");
 }
 
-
+/* Display the menu and operations available to normal users. */
 void showUserMenu()
 {
     printf("\n=================================\n");
@@ -62,9 +69,7 @@ void showUserMenu()
     printf("\nEnter your choice: ");
 }
 
-
-
-
+/* Run the administrator dashboard until the user logs out. */
 void adminDashboard()
 {
     int choice=0;
@@ -72,10 +77,12 @@ void adminDashboard()
     int ch;
     double average;
 
+    /* Stay in the administrator interface until logout option 12 is selected. */
     do
     {
         showAdminMenu();
 
+        /* Reject non-numeric menu input and keep the input stream synchronized. */
         if (scanf("%d", &choice) != 1)
         {
             printf("Invalid input! Please enter a number.\n");
@@ -88,6 +95,7 @@ void adminDashboard()
 
         switch (choice)
         {
+            /* Event management operations are available only from this admin dashboard. */
             case 1:
                 createEvent();
                 break;
@@ -99,6 +107,7 @@ void adminDashboard()
             case 3:
                 printf("Enter Event ID to search: ");
 
+                /* Event IDs must be positive integers before any lookup is attempted. */
                 if (scanf("%d", &id) == 1 && id > 0)
                     searchEventById(id);
                 else
@@ -110,6 +119,7 @@ void adminDashboard()
             case 4:
                 printf("Enter Event ID to update: ");
 
+                /* Consume the remainder of the ID line before collecting event fields. */
                 if (scanf("%d", &id) == 1 && id > 0)
                 {
                     while ((ch = getchar()) != '\n' && ch != EOF);
@@ -125,6 +135,7 @@ void adminDashboard()
             case 5:
                 printf("Enter Event ID to delete: ");
 
+                /* A valid positive ID is required for the delete operation. */
                 if (scanf("%d", &id) == 1 && id > 0)
                     deleteEvent(id);
                 else
@@ -133,6 +144,7 @@ void adminDashboard()
                 while ((ch = getchar()) != '\n' && ch != EOF);
                 break;
 
+            /* Feedback and reporting operations. */
             case 6:
                 viewAllFeedback();
                 break;
@@ -140,6 +152,7 @@ void adminDashboard()
             case 7:
                 printf("Enter Event ID: ");
 
+                /* Filter feedback only for a positive event identifier. */
                 if (scanf("%d", &id) == 1 && id > 0)
                     viewFeedbackByEvent(id);
                 else
@@ -151,6 +164,7 @@ void adminDashboard()
             case 8:
                 printf("Enter Event ID: ");
 
+                /* Negative averages indicate missing feedback, not an invalid input. */
                 if (scanf("%d", &id) == 1 && id > 0)
                 {
                     average = calculateAverageRating(id);
@@ -168,6 +182,7 @@ void adminDashboard()
                 while ((ch = getchar()) != '\n' && ch != EOF);
                 break;
 
+            /* Registration management operations. */
             case 9:
                 viewAllRegistrations();
                 break;
@@ -175,6 +190,7 @@ void adminDashboard()
             case 10:
                 printf("Enter Registration ID to search: ");
 
+                /* Registration lookups require a positive registration identifier. */
                 if (scanf("%d", &id) == 1 && id > 0)
                     searchRegistrationById(id);
                 else
@@ -186,6 +202,7 @@ void adminDashboard()
             case 11:
                 printf("Enter Registration ID to cancel: ");
 
+                /* Administrator cancellation does not require an ownership check. */
                 if (scanf("%d", &id) == 1 && id > 0)
                     cancelRegistration(id);
                 else
@@ -195,9 +212,11 @@ void adminDashboard()
                 break;
 
             case 12:
+                /* The choice is used by the do-while condition to exit this dashboard. */
                 printf("\nLogging out...\n");
                 break;
 
+            /* Recoverable menu error: redisplay the dashboard after reporting it. */
             default:
                 printf("Invalid choice! Please try again.\n");
         }
@@ -205,19 +224,19 @@ void adminDashboard()
     } while (choice != 12);
 }
 
-
-
-
+/* Run the user dashboard until the user logs out. */
 void userDashboard(int userId)
 {
     int choice = 0;
     int id;
     int ch;
 
+    /* The user ID remains in scope so registrations and cancellation stay scoped. */
     do
     {
         showUserMenu();
 
+        /* Reject non-numeric choices and discard the rejected input line. */
         if (scanf("%d", &choice) != 1)
         {
             printf("Invalid input! Please enter a number.\n");
@@ -230,6 +249,7 @@ void userDashboard(int userId)
 
         switch (choice)
         {
+            /* Event browsing operations are read-only for normal users. */
             case 1:
                 viewAllEvents();
                 break;
@@ -237,6 +257,7 @@ void userDashboard(int userId)
             case 2:
                 printf("Enter Event ID to search: ");
 
+                /* Only positive event IDs are sent to the search function. */
                 if (scanf("%d", &id) == 1 && id > 0)
                     searchEventById(id);
                 else
@@ -245,13 +266,16 @@ void userDashboard(int userId)
                 while ((ch = getchar()) != '\n' && ch != EOF);
                 break;
 
+            /* Registration operations are restricted to the logged-in user. */
             case 3:
+                /* Pass the authenticated user ID when creating a registration. */
                 registerForEvent(userId);
                 break;
 
             case 4:
                 printf("Enter Registration ID to cancel: ");
 
+                /* Ownership is enforced by cancelRegistrationForUser. */
                 if (scanf("%d", &id) == 1 && id > 0)
                     cancelRegistrationForUser(id, userId);
                 else
@@ -261,13 +285,16 @@ void userDashboard(int userId)
                 break;
 
             case 5:
+                /* Feedback submission also verifies that the target event exists. */
                 submitFeedback();
                 break;
 
             case 6:
+                /* The choice is used by the do-while condition to exit this dashboard. */
                 printf("\nLogging out...\n");
                 break;
 
+            /* Invalid choices return to the same user menu after a message. */
             default:
                 printf("Invalid choice! Please try again.\n");
         }
@@ -285,7 +312,10 @@ int main()
     int choice=0;
     int ch;
 
-    /* Initialize the authentication system. */
+    /*
+     * Authentication initialization creates the user storage file and, when
+     * necessary, prompts for creation of the initial administrator account.
+     */
     if (!initializeAuthSystem())
     {
         printf("\nAuthentication system initialization failed.\n");
@@ -296,6 +326,7 @@ int main()
     {
         showAuthenticationMenu();
 
+        /* Convert and validate the authentication menu selection. */
         if (scanf("%d", &choice) != 1)
         {
             printf("Invalid input! Please enter a number.\n");
@@ -309,14 +340,17 @@ int main()
         switch (choice)
         {
             case 1:
+                /* Login success returns the complete account record for role routing. */
                 if (loginUser(&loggedInUser))
                 {
+                    /* Administrator accounts receive event and feedback management access. */
                     if (strcmp(loggedInUser.role, "admin") == 0)
                     {
                         adminDashboard();
                     }
                     else if (strcmp(loggedInUser.role, "user") == 0)
                     {
+                        /* Normal users pass their ID to registration and ownership checks. */
                         userDashboard(loggedInUser.userId);
                     }
                     else
@@ -327,10 +361,12 @@ int main()
                 break;
 
             case 2:
+                /* Account creation never auto-selects or opens a role dashboard. */
                 registerUser();
                 break;
 
             case 3:
+                /* Exit choice is handled here and by the surrounding loop condition. */
                 printf("\nThank you for using Event Management System!\n");
                 break;
 
