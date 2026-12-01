@@ -24,6 +24,8 @@ typedef struct {
     char endTime[TIME_LENGTH];           /* Event end time. */
 
     char venue[VENUE_LENGTH];            /* Event location. */
+    
+    int capacity;                        /* Maximum number of participants. */
 
 } Event;
 

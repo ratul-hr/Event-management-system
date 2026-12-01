@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <limits.h>
+#include <errno.h>
 #include <string.h>
 #include <ctype.h>
 #include "../include/event.h"
@@ -212,6 +214,41 @@ static int readValidTime(const char *prompt,
     }
 }
 
+
+
+
+/* Read and validate a positive event capacity. */
+static int readValidCapacity(const char *prompt, int *capacity)
+{
+    char buffer[32];
+    char *endPointer;
+    long value;
+
+    while (1)
+    {
+        if (!readInput(prompt, buffer, sizeof(buffer)))
+            return 0;
+
+        errno = 0;
+        value = strtol(buffer, &endPointer, 10);
+
+        if (errno == ERANGE || endPointer == buffer ||
+             *endPointer != '\0' || value <= 0 || value > INT_MAX)
+        {
+            printf("Invalid capacity! Enter a positive whole number.\n");
+            continue;
+        }
+
+        *capacity = (int)value;
+        return 1;
+    }
+}
+
+
+
+
+
+
 /* Remove the newline character from a string. */
 static void removeNewline(char *str)
 {
@@ -366,6 +403,11 @@ if (!isValidEventSchedule(&event))
                    event.venue, sizeof(event.venue)))
         return 0;
 
+
+    /* Collect and validate the maximum participant capacity. */
+    if (!readValidCapacity("Enter Maximum Participant Capacity: ",&event.capacity))
+    return 0;    
+
     /* Prevent creating an event that starts in the past. */
  if (isEventStartInPast(&event))
     {
@@ -446,16 +488,17 @@ if (file == NULL)
 
 
 
-    /* Write one pipe-delimited record to the event storage file. */
-    if (fprintf(file, "%d|%s|%s|%s|%s|%s|%s|%s\n",
-            event.id,
-            event.title,
-            event.description,
-            event.startDate,
-            event.endDate,
-            event.startTime,
-            event.endTime,
-            event.venue) < 0)
+    /* Write one pipe-delimited record including event capacity. */
+    if (fprintf(file, "%d|%s|%s|%s|%s|%s|%s|%s|%d\n",
+                event.id,
+                event.title,
+                event.description,
+                event.startDate,
+                event.endDate,
+                event.startTime,
+                event.endTime,
+                event.venue,
+                event.capacity) < 0)
     {
         printf("\nError: Unable to save event.\n");
         fclose(file);
@@ -478,6 +521,7 @@ if (file == NULL)
     printf("Start Time: %s\n", event.startTime);
     printf("End Time:   %s\n", event.endTime);
     printf("Venue:    %s\n", event.venue);
+    printf("Capacity:   %d\n", event.capacity);
     printf("======================================\n");
 
     return 1;
@@ -492,6 +536,7 @@ void viewAllEvents(void)
     Event event;
     char line[800];
     int count = 0;
+    int parsedFields;
 
     /* The file being absent means no events have been created yet. */
     file = fopen(EVENTS_FILE, "r");
@@ -507,18 +552,23 @@ void viewAllEvents(void)
     /* Parse and print each valid pipe-delimited event record. */
     while (fgets(line, sizeof(line), file) != NULL)
     {
-       if (sscanf(line,
-           "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^\n]",
-           &event.id,
-           event.title,
-           event.description,
-           event.startDate,
-           event.endDate,
-           event.startTime,
-           event.endTime,
-           event.venue) == 8)
-            /* Print each valid event record with its complete details. */
-           {
+        parsedFields = sscanf(line,
+            "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^|]|%d",
+            &event.id,
+            event.title,
+            event.description,
+            event.startDate,
+            event.endDate,
+            event.startTime,
+            event.endTime,
+            event.venue,
+            &event.capacity);
+
+        if (parsedFields == 8 || parsedFields == 9)
+        {
+            /* Remove trailing newline from legacy records. */
+            event.venue[strcspn(event.venue, "\r\n")] = '\0';
+
             printf("\nEvent ID:    %d\n", event.id);
             printf("Title:       %s\n", event.title);
             printf("Description: %s\n", event.description);
@@ -528,11 +578,17 @@ void viewAllEvents(void)
             printf("End Time:    %s\n", event.endTime);
             printf("Venue:       %s\n", event.venue);
 
+            if (parsedFields == 9)
+                printf("Capacity:     %d participants\n", event.capacity);
+            else
+                printf("Capacity:     Not specified (legacy record)\n");
+
             printf("--------------------------------\n");
 
             count++;
         }
     }
+
     /* Close the file and report whether any event records were found. */
     fclose(file);
 
@@ -546,13 +602,13 @@ void viewAllEvents(void)
 
 
 
-
 /* Search for an event using its unique ID. */
 int searchEventById(int id)
 {
     FILE *file;
     Event event;
     char line[800];
+    int parsedFields;
 
     /* Open the event record file before scanning for the ID. */
     file = fopen(EVENTS_FILE, "r");
@@ -565,18 +621,24 @@ int searchEventById(int id)
 
     while (fgets(line, sizeof(line), file) != NULL)
     {
-        /* A record is searchable only if all eight fields parse correctly. */
-        if (sscanf(line,
-                   "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^\n]",
-                   &event.id,
-                   event.title,
-                   event.description,
-                   event.startDate,
-                   event.endDate,
-                   event.startTime,
-                   event.endTime,
-                   event.venue) == 8)
+        /* Parse both legacy and capacity-enabled event records. */
+        parsedFields = sscanf(line,
+            "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^|]|%d",
+            &event.id,
+            event.title,
+            event.description,
+            event.startDate,
+            event.endDate,
+            event.startTime,
+            event.endTime,
+            event.venue,
+            &event.capacity);
+
+        if (parsedFields == 8 || parsedFields == 9)
         {
+            /* Remove trailing newline characters from the venue. */
+            event.venue[strcspn(event.venue, "\r\n")] = '\0';
+
             /* Stop as soon as the requested event is found. */
             if (event.id == id)
             {
@@ -590,6 +652,11 @@ int searchEventById(int id)
                 printf("Start Time:  %s\n", event.startTime);
                 printf("End Time:    %s\n", event.endTime);
                 printf("Venue:       %s\n", event.venue);
+
+                if (parsedFields == 9)
+                    printf("Capacity:     %d participants\n", event.capacity);
+                else
+                    printf("Capacity:     Not specified (legacy record)\n");
 
                 printf("=================================\n");
 
@@ -609,6 +676,56 @@ int searchEventById(int id)
 
 
 
+
+/* Count active registrations for a specific event. */
+static int countEventRegistrations(int eventId)
+{
+    FILE *file;
+    char line[800];
+
+    int registrationId;
+    int registeredEventId;
+    int count = 0;
+
+    /* Open the registration records. */
+    errno = 0;
+    file = fopen("data/registrations.txt", "r");
+
+    if (file == NULL)
+    {
+        /* No registration file means no participants yet. */
+        if (errno == ENOENT)
+            return 0;
+
+        return -1;
+    }
+
+    /* Count registrations belonging to the requested event. */
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        if (sscanf(line, "%d|%d|",
+                   &registrationId, &registeredEventId) == 2)
+        {
+            if (registeredEventId == eventId)
+                count++;
+        }
+    }
+
+    /* Check for file-reading errors. */
+    if (ferror(file))
+    {
+        fclose(file);
+        return -1;
+    }
+
+    fclose(file);
+
+    return count;
+}
+
+
+
+
 /* Update an existing event using its ID. */
 int updateEvent(int id)
 {
@@ -616,6 +733,7 @@ int updateEvent(int id)
     Event event;
     char line[800];
     int found = 0;
+    int parsedFields;
 
     /* Read all existing records and write updated output to a temporary file. */
     file = fopen(EVENTS_FILE, "r");
@@ -637,18 +755,24 @@ int updateEvent(int id)
 
     while (fgets(line, sizeof(line), file) != NULL)
     {
-        /* Parse valid records so only the matching event can be changed. */
-        if (sscanf(line,
-           "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^\n]",
-                 &event.id,
-                 event.title,
-                 event.description,
-                 event.startDate,
-                 event.endDate,
-                 event.startTime,
-                 event.endTime,
-                 event.venue) == 8)
+        /* Parse both legacy and capacity-enabled event records. */
+        parsedFields = sscanf(line,
+            "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^|]|%d",
+            &event.id,
+            event.title,
+            event.description,
+            event.startDate,
+            event.endDate,
+            event.startTime,
+            event.endTime,
+            event.venue,
+            &event.capacity);
+
+        if (parsedFields == 8 || parsedFields == 9)
         {
+            /* Remove trailing newline characters from the venue. */
+            event.venue[strcspn(event.venue, "\r\n")] = '\0';
+
             if (event.id == id)
             {
                 found = 1;
@@ -665,60 +789,96 @@ int updateEvent(int id)
                 printf("End Time:    %s\n", event.endTime);
                 printf("Venue:       %s\n", event.venue);
 
+                if (parsedFields == 9)
+                    printf("Capacity:     %d participants\n", event.capacity);
+                else
+                    printf("Capacity:     Not specified\n");
+
                 printf("\nEnter New Event Details:\n");
 
-/* Replace all editable fields only after validating each input. */
-if (!readInput("New Title: ",
-               event.title, sizeof(event.title)) ||
-    !readInput("New Description: ",
-               event.description, sizeof(event.description)) ||
-    !readValidDate("New Start Date (YYYY-MM-DD): ",
-               event.startDate, sizeof(event.startDate)) ||
-    !readValidDate("New End Date (YYYY-MM-DD): ",
-               event.endDate, sizeof(event.endDate)) ||
-    !readValidTime("New Start Time (HH:MM): ",
-               event.startTime, sizeof(event.startTime)) ||
-    !readValidTime("New End Time (HH:MM): ",
-               event.endTime, sizeof(event.endTime)) ||
-    !readInput("New Venue: ",
-               event.venue, sizeof(event.venue)))
-{
-    printf("\nUpdate cancelled due to invalid input.\n");
-    /* Clean up open files and remove the temporary update record. */
+                /* Replace editable fields after validating each input. */
+                if (!readInput("New Title: ",
+                               event.title, sizeof(event.title)) ||
+                    !readInput("New Description: ",
+                               event.description, sizeof(event.description)) ||
+                    !readValidDate("New Start Date (YYYY-MM-DD): ",
+                               event.startDate, sizeof(event.startDate)) ||
+                    !readValidDate("New End Date (YYYY-MM-DD): ",
+                               event.endDate, sizeof(event.endDate)) ||
+                    !readValidTime("New Start Time (HH:MM): ",
+                               event.startTime, sizeof(event.startTime)) ||
+                    !readValidTime("New End Time (HH:MM): ",
+                               event.endTime, sizeof(event.endTime)) ||
+                    !readInput("New Venue: ",
+                               event.venue, sizeof(event.venue)) ||
+                    !readValidCapacity("New Maximum Participant Capacity: ",
+                               &event.capacity))
+                {
+                    printf("\nUpdate cancelled due to invalid input.\n");
 
-    fclose(file);
-    fclose(temp);
-    remove(TEMP_FILE);
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
 
-    return 0;
-}
-
-    if (!isValidEventSchedule(&event))
-    {
-        printf("\nInvalid schedule! End date and time must be "
-            "later than start date and time.\n");
-
-        fclose(file);
-        fclose(temp);
-        remove(TEMP_FILE);
-
-        return 0;
-    }
+                    return 0;
+                }
 
 
-    /* Prevent updating an event to a schedule in the past. */
-    if (isEventStartInPast(&event))
-    {
-        printf("\nInvalid schedule! Events cannot start in the past.\n");
+                /* Count participants already registered for this event. */
+                int registeredCount = countEventRegistrations(id);
 
-        fclose(file);
-        fclose(temp);
-        remove(TEMP_FILE);
+                if (registeredCount == -1)
+                {
+                    printf("\nError: Unable to check existing registrations.\n");
 
-        return 0;
-    }
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
 
-                /* Check for venue conflicts while excluding this event's own ID. */
+                    return 0;
+                }
+
+                /* Prevent capacity from falling below existing registrations. */
+                if (event.capacity < registeredCount)
+                {
+                    printf("\nCAPACITY UPDATE REJECTED!\n");
+                    printf("Current registrations: %d\n", registeredCount);
+                    printf("Requested capacity: %d\n", event.capacity);
+                    printf("New capacity cannot be lower than existing registrations.\n");
+
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
+
+                    return 0;
+                }
+
+                /* Validate the event's start and end schedule. */
+                if (!isValidEventSchedule(&event))
+                {
+                    printf("\nInvalid schedule! End date and time must be "
+                           "later than start date and time.\n");
+
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
+
+                    return 0;
+                }
+
+                /* Prevent updating an event to a schedule in the past. */
+                if (isEventStartInPast(&event))
+                {
+                    printf("\nInvalid schedule! Events cannot start in the past.\n");
+
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
+
+                    return 0;
+                }
+
+                /* Check venue conflicts while excluding this event's own ID. */
                 int conflictResult = checkSchedulingConflict(&event, id);
 
                 if (conflictResult == 1)
@@ -749,23 +909,39 @@ if (!readInput("New Title: ",
                 }
             }
 
-            if (fprintf(temp, "%d|%s|%s|%s|%s|%s|%s|%s\n",
-                        event.id,
-                        event.title,
-                        event.description,
-                        event.startDate,
-                        event.endDate,
-                        event.startTime,
-                        event.endTime,
-                        event.venue) < 0)
+            /* Write updated records with capacity included. */
+            if (event.id == id)
             {
-                printf("\nError: Unable to write updated records.\n");
+                if (fprintf(temp, "%d|%s|%s|%s|%s|%s|%s|%s|%d\n",
+                            event.id,
+                            event.title,
+                            event.description,
+                            event.startDate,
+                            event.endDate,
+                            event.startTime,
+                            event.endTime,
+                            event.venue,
+                            event.capacity) < 0)
+                {
+                    printf("\nError: Unable to write updated records.\n");
 
-                fclose(file);
-                fclose(temp);
-                remove(TEMP_FILE);
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
 
-                return 0;
+                    return 0;
+                }
+            }
+            else
+            {
+                /* Preserve unchanged records exactly as they were. */
+                if (fputs(line, temp) == EOF)
+                {
+                    fclose(file);
+                    fclose(temp);
+                    remove(TEMP_FILE);
+                    return 0;
+                }
             }
         }
         else
@@ -780,6 +956,7 @@ if (!readInput("New Title: ",
             }
         }
     }
+
     /* Stop and clean up if the original file encountered a read error. */
     if (ferror(file))
     {
@@ -809,7 +986,6 @@ if (!readInput("New Title: ",
     }
 
     /* Replace the original file safely using a backup. */
-    /* Keep the previous file as a backup until replacement succeeds. */
     remove("data/events.bak");
 
     if (rename(EVENTS_FILE, "data/events.bak") != 0)
@@ -829,7 +1005,7 @@ if (!readInput("New Title: ",
         return 0;
     }
 
-    /* The backup is no longer needed after a successful atomic replacement. */
+    /* Remove the backup after successful replacement. */
     remove("data/events.bak");
 
     printf("\nEvent updated successfully!\n");
