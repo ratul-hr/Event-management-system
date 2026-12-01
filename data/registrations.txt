@@ -1,0 +1,2 @@
+1|120|102|krita|krita123@gmail.com|01745678901
+2|110|102|krita|krita12@gmail.com|09865423456
