@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -89,6 +88,151 @@ while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
     return maxId + 1;
 }
 
+
+
+
+
+/* Check whether an event has reached its participant capacity. */
+static int isEventFull(int eventId)
+{
+    FILE *eventFile;
+    FILE *registrationFile;
+
+    char eventLine[800];
+    char registrationLine[800];
+
+    int currentEventId;
+    int capacity;
+    int registeredCount = 0;
+    int parsedFields;
+    int foundEvent = 0;
+
+    /* Open the event storage file. */
+    eventFile = fopen("data/events.txt", "r");
+
+    if (eventFile == NULL)
+    {
+        printf("\nError: Unable to open event records.\n");
+        return -1;
+    }
+
+    /* Find the requested event and retrieve its capacity. */
+    while (fgets(eventLine, sizeof(eventLine), eventFile) != NULL)
+    {
+        parsedFields = sscanf(eventLine,
+            "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^|]|%d",
+            &currentEventId,
+            (char[100]){0},
+            (char[300]){0},
+            (char[11]){0},
+            (char[11]){0},
+            (char[6]){0},
+            (char[6]){0},
+            (char[100]){0},
+            &capacity);
+
+        if (parsedFields == 9 && currentEventId == eventId)
+        {
+            foundEvent = 1;
+            break;
+        }
+
+        if (parsedFields == 8 && currentEventId == eventId)
+        {
+            foundEvent = 1;
+            capacity = -1;
+            break;
+        }
+    }
+
+    fclose(eventFile);
+
+    if (!foundEvent)
+    {
+        printf("\nError: Event not found.\n");
+        return -1;
+    }
+
+    /* Legacy events without a specified capacity are treated as unlimited. */
+    if (capacity == -1)
+    {
+        return 0;
+    }
+
+    /* Open registration records to count existing participants. */
+    registrationFile = fopen("data/registrations.txt", "r");
+
+    if (registrationFile != NULL)
+    {
+        while (fgets(registrationLine, sizeof(registrationLine),
+                     registrationFile) != NULL)
+        {
+            int registrationId;
+            int registeredEventId;
+
+            if (sscanf(registrationLine, "%d|%d|",
+                       &registrationId, &registeredEventId) == 2)
+            {
+                if (registeredEventId == eventId)
+                {
+                    registeredCount++;
+                }
+            }
+        }
+
+        fclose(registrationFile);
+    }
+
+    /* Return whether the number of registrations reached the limit. */
+    return registeredCount >= capacity;
+}
+
+
+
+
+
+/* Check whether a user has already registered for an event. */
+static int hasUserRegisteredForEvent(int userId, int eventId)
+{
+    FILE *file;
+    char line[800];
+
+    int registrationId;
+    int registeredEventId;
+    int registeredUserId;
+
+    /* Open existing registration records. */
+    file = fopen(REGISTRATIONS_FILE, "r");
+
+    if (file == NULL)
+    {
+        return 0;
+    }
+
+    /* Search for an existing registration by this user. */
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        if (sscanf(line, "%d|%d|%d",
+                   &registrationId,
+                   &registeredEventId,
+                   &registeredUserId) == 3)
+        {
+            if (registeredEventId == eventId &&
+                registeredUserId == userId)
+            {
+                fclose(file);
+                return 1;
+            }
+        }
+    }
+
+    fclose(file);
+    return 0;
+}
+
+
+
+
 /* Collect participant details and append a new registration. */
 void registerForEvent(int userId) {
     FILE *fp;
@@ -106,6 +250,32 @@ void registerForEvent(int userId) {
     r.eventId = readPositiveInt("Enter Event ID: ");
 
     if (r.eventId == -1) {
+        return;
+    }
+
+
+
+        /* Prevent the same user from registering for the same event twice. */
+    if (hasUserRegisteredForEvent(userId, r.eventId))
+    {
+        printf("\nREGISTRATION FAILED: You are already registered "
+               "for this event!\n");
+        return;
+    }
+
+
+
+    /* Check whether the selected event has reached its capacity. */
+    int capacityStatus = isEventFull(r.eventId);
+
+    if (capacityStatus == -1)
+    {
+        return;
+    }
+
+    if (capacityStatus == 1)
+    {
+        printf("\nREGISTRATION FAILED: This event is full!\n");
         return;
     }
 
@@ -159,6 +329,10 @@ void registerForEvent(int userId) {
     printf("\nRegistration successful!\n");
     printf("Registration ID: %d\n", r.registrationId);
 }
+
+
+
+
 
 /* Display all stored registration records. */
 void viewAllRegistrations(void) {
@@ -408,6 +582,3 @@ void cancelRegistrationForUser(int id, int userId)
         printf("\nError updating registration file.\n");
     }
 }
-
-
-
