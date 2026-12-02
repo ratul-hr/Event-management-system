@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -583,6 +582,3 @@ void cancelRegistrationForUser(int id, int userId)
         printf("\nError updating registration file.\n");
     }
 }
-
-
-
