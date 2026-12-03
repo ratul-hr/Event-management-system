@@ -113,7 +113,7 @@ int checkSchedulingConflict(const Event *newEvent, int excludeEventId)
     {
         /* Parse only complete records with all eight event fields present. */
         if (sscanf(line,
-                   "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^\n]",
+                   "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^|]",
                    &existingEvent.id,
                    existingEvent.title,
                    existingEvent.description,

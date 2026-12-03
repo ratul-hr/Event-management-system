@@ -34,6 +34,26 @@ int main(void)
     else
         printf("ERROR READING EVENT FILE.\n");
 
+    /* Reproduce the DIU overlap: event 121 is 01:00-16:00 on this date. */
+    testEvent.id = 122;
+    strcpy(testEvent.title, "Conflict Regression Test");
+    strcpy(testEvent.description, "Same venue and overlapping schedule");
+    strcpy(testEvent.startDate, "2026-12-05");
+    strcpy(testEvent.endDate, "2026-12-05");
+    strcpy(testEvent.startTime, "01:00");
+    strcpy(testEvent.endTime, "17:00");
+    strcpy(testEvent.venue, "DIU");
+
+    printf("\n========== SAVED VENUE CONFLICT TEST ==========\n");
+    result = checkSchedulingConflict(&testEvent, -1);
+
+    if (result != 1)
+    {
+        printf("FAILED: expected the saved DIU event to conflict.\n");
+        return 1;
+    }
+
+    printf("PASSED: overlapping DIU event was detected.\n");
     return 0;
 }
 
