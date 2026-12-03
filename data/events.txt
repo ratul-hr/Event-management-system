@@ -10,4 +10,3 @@
 118|conflict|check|2026-12-01|2026-12-02|23:00|13:00|Local|1
 120|Capacity Test|Testing participant limits|2026-12-10|2026-12-10|10:00|12:00|Capacity Test Hall|3
 121|Viva|Capston Project|2026-12-05|2026-12-05|01:00|16:00|DIU|22
-122|dfgb|sdg|2026-12-05|2026-12-05|01:00|17:00|DIU|3
