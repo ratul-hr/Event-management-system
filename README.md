@@ -190,7 +190,7 @@ cd Event-management-system
 Make sure GCC is installed and available in your terminal.
 
 ```bash
-gcc -std=c99 -Wall -Wextra -Wformat=2 -Iinclude src/main.c src/auth.c src/event.c src/conflict.c src/feedback.c src/registration.c -o build/event_management.exe -lbcrypt
+gcc -std=c99 -Wall -Wextra -Wformat=2 -Iinclude src/main.c src/auth.c src/event.c src/conflict.c src/feedback.c src/registration.c -o build/event_management_fixed.exe.exe -lbcrypt
 ```
 
 ### 4️⃣ Run the Application
@@ -198,7 +198,7 @@ gcc -std=c99 -Wall -Wextra -Wformat=2 -Iinclude src/main.c src/auth.c src/event.
 **Windows (Git Bash):**
 
 ```bash
-./build/event_management.exe
+./build/event_management_fixed.exe
 ```
 
 ---
