@@ -383,6 +383,58 @@ while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
     fclose(fp);
 }
 
+/* Display registrations belonging only to the logged-in user. */
+void viewMyRegistrations(int userId)
+{
+    FILE *fp;
+    Registration r;
+    int found = 0;
+
+    fp = fopen(REGISTRATIONS_FILE, "r");
+
+    if (fp == NULL)
+    {
+        printf("\nYou have no registrations yet.\n");
+        return;
+    }
+
+    printf("\n========== MY REGISTRATIONS ==========\n");
+
+    printf("%-10s %-10s %-20s %-25s %-15s\n",
+           "Reg ID", "Event ID", "Name", "Email", "Phone");
+
+    printf("---------------------------------------------------------------------\n");
+
+    while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
+                  &r.registrationId,
+                  &r.eventId,
+                  &r.userId,
+                  r.name,
+                  r.email,
+                  r.phone) == 6)
+    {
+        if (r.userId == userId)
+        {
+            printf("%-10d %-10d %-20s %-25s %-15s\n",
+                   r.registrationId,
+                   r.eventId,
+                   r.name,
+                   r.email,
+                   r.phone);
+
+            found = 1;
+        }
+    }
+
+    if (!found)
+    {
+        printf("You have not registered for any events.\n");
+    }
+
+    fclose(fp);
+}
+
+
 /* Search for and display a registration by ID. */
 void searchRegistrationById(int id) {
     FILE *fp;

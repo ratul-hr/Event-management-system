@@ -31,6 +31,7 @@ void registerForEvent(int userId);
 
 /* Display every valid registration record in storage order. */
 void viewAllRegistrations(void);
+void viewMyRegistrations(int userId);
 
 /* Search for and display the registration that matches id. */
 void searchRegistrationById(int id);

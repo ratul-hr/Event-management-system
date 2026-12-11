@@ -54,6 +54,7 @@ void showAdminMenu()
 
 /* Display the menu and operations available to normal users. */
 void showUserMenu()
+
 {
     printf("\n=================================\n");
     printf("        USER DASHBOARD\n");
@@ -62,9 +63,10 @@ void showUserMenu()
     printf("1. View All Events\n");
     printf("2. Search Event\n");
     printf("3. Register For Event\n");
-    printf("4. Cancel Own Registration\n");
-    printf("5. Submit Feedback\n");
-    printf("6. Logout\n");
+    printf("4. View My Registrations\n");
+    printf("5. Cancel Own Registration\n");
+    printf("6. Submit Feedback\n");
+    printf("7. Logout\n");
 
     printf("\nEnter your choice: ");
 }
@@ -273,9 +275,13 @@ void userDashboard(int userId)
                 break;
 
             case 4:
+                /* Display only the logged-in user's registrations. */
+                viewMyRegistrations(userId);
+                break;
+
+            case 5:
                 printf("Enter Registration ID to cancel: ");
 
-                /* Ownership is enforced by cancelRegistrationForUser. */
                 if (scanf("%d", &id) == 1 && id > 0)
                     cancelRegistrationForUser(id, userId);
                 else
@@ -284,13 +290,11 @@ void userDashboard(int userId)
                 while ((ch = getchar()) != '\n' && ch != EOF);
                 break;
 
-            case 5:
-                /* Feedback submission also verifies that the target event exists. */
+            case 6:
                 submitFeedback();
                 break;
 
-            case 6:
-                /* The choice is used by the do-while condition to exit this dashboard. */
+            case 7:
                 printf("\nLogging out...\n");
                 break;
 
@@ -299,7 +303,7 @@ void userDashboard(int userId)
                 printf("Invalid choice! Please try again.\n");
         }
 
-    } while (choice != 6);
+    } while (choice != 7);
 }
 
 
