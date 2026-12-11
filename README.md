@@ -13,7 +13,7 @@
 <br/>
 
 <img src="https://img.shields.io/badge/Language-C-blue?style=for-the-badge&logo=c&logoColor=white"/>
-<img src="https://img.shields.io/badge/Standard-C99+-00599C?style=for-the-badge&logo=c&logoColor=white"/>
+<img src="https://img.shields.io/badge/Standard-C99-00599C?style=for-the-badge&logo=c&logoColor=white"/>
 <img src="https://img.shields.io/badge/Platform-Windows%20Compatible-0078D4?style=for-the-badge&logo=windows&logoColor=white"/>
 <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge"/>
 
@@ -29,11 +29,11 @@ Designed to simplify event organization, participant registration, venue allocat
 
 ## ✨ About The Project
 
-The **C-Based Event Management System** is a collaborative software development project designed to demonstrate the practical implementation of C programming concepts, file handling, modular programming, and problem-solving techniques.
+The **C-Based Event Management System** is a collaborative software development project built using C99. It demonstrates practical applications of modular programming, file handling, data validation, and software engineering principles.
 
-The system provides a centralized way to organize events, manage participants, allocate venues, prevent scheduling conflicts, and collect feedback.
+The application provides a centralized platform for managing events, handling participant registrations, detecting scheduling conflicts, controlling event capacity, and collecting participant feedback.
 
-Unlike traditional manual event management, this application aims to automate essential operations while maintaining persistent records through file handling.
+It uses a modular architecture with CSV-based persistent storage and a role-based authentication system to maintain organized records and support essential event management operations.
 
 ### 🎯 Project Objectives
 
@@ -235,6 +235,7 @@ cd Event-management-system
 Make sure GCC is installed and available in your terminal.
 
 ```bash
+mkdir -p build
 gcc -std=c99 -Wall -Wextra -Wformat=2 -Iinclude src/main.c src/auth.c src/event.c src/conflict.c src/feedback.c src/registration.c -o build/event_management.exe -lbcrypt
 ```
 
@@ -258,7 +259,6 @@ This project demonstrates several important concepts of C programming and softwa
 - **Pointers:** Managing data and memory efficiently.
 - **Modular Programming:** Separating functionality into independent modules.
 - **Conditional Logic:** Implementing validation and scheduling rules.
-- **Algorithms:** Detecting scheduling and venue conflicts.
 - **CRUD Operations:** Creating, reading, updating, and deleting records.
 - **CSV Parsing:** Reading and processing comma-separated records, including quoted fields.
 - **Data Validation:** Validating event dates, times, capacities, and user inputs.
