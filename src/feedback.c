@@ -11,8 +11,181 @@
  * Supports submission, viewing, event filtering, and rating averages.
  */
 
-/* Pipe-delimited feedback storage file. */
-#define FEEDBACK_FILE "data/feedback.txt"
+/* CSV feedback storage file. */
+#define FEEDBACK_FILE "data/feedback.csv"
+#define CSV_FIELD_COUNT 4
+#define CSV_FIELD_SIZE COMMENT_LENGTH
+
+/*
+ * Parse a CSV line into fields.
+ * Supports quoted fields, commas, and escaped quotation marks.
+ */
+static int parseCsvFields(const char *line,
+                          char fields[CSV_FIELD_COUNT][CSV_FIELD_SIZE])
+{
+    int field = 0;
+    int position = 0;
+    int inQuotes = 0;
+    int closedQuote = 0;
+    int i = 0;
+
+    if (line == NULL)
+        return 0;
+
+    memset(fields, 0,
+           CSV_FIELD_COUNT * CSV_FIELD_SIZE * sizeof(char));
+
+    while (line[i] != '\0' && line[i] != '\n' && line[i] != '\r')
+    {
+        char ch = line[i];
+
+        if (inQuotes)
+        {
+            if (ch == '"')
+            {
+                if (line[i + 1] == '"')
+                {
+                    if (position >= CSV_FIELD_SIZE - 1)
+                        return 0;
+
+                    fields[field][position++] = '"';
+                    i += 2;
+                    continue;
+                }
+
+                inQuotes = 0;
+                closedQuote = 1;
+            }
+            else
+            {
+                if (position >= CSV_FIELD_SIZE - 1)
+                    return 0;
+
+                fields[field][position++] = ch;
+            }
+        }
+        else if (ch == ',' )
+        {
+            field++;
+            position = 0;
+            closedQuote = 0;
+
+            if (field >= CSV_FIELD_COUNT)
+                return 0;
+        }
+        else if (ch == '"' && position == 0 && !closedQuote)
+        {
+            inQuotes = 1;
+        }
+        else
+        {
+            if (closedQuote || ch == '"')
+                return 0;
+
+            if (position >= CSV_FIELD_SIZE - 1)
+                return 0;
+
+            fields[field][position++] = ch;
+        }
+
+        i++;
+    }
+
+    if (inQuotes || field != CSV_FIELD_COUNT - 1)
+        return 0;
+
+    return 1;
+}
+
+/* Convert a CSV record into a Feedback structure. */
+static int parseFeedbackCsvLine(const char *line, Feedback *feedback)
+{
+    char fields[CSV_FIELD_COUNT][CSV_FIELD_SIZE];
+    char *end;
+    long value;
+
+    if (feedback == NULL ||
+        !parseCsvFields(line, fields))
+        return 0;
+
+    value = strtol(fields[0], &end, 10);
+    if (fields[0][0] == '\0' || *end != '\0' ||
+        value <= 0 || value > 2147483647L)
+        return 0;
+
+    feedback->feedbackId = (int)value;
+
+    value = strtol(fields[1], &end, 10);
+    if (fields[1][0] == '\0' || *end != '\0' ||
+        value <= 0 || value > 2147483647L)
+        return 0;
+
+    feedback->eventId = (int)value;
+
+    value = strtol(fields[2], &end, 10);
+    if (fields[2][0] == '\0' || *end != '\0' ||
+        value < 1 || value > 5)
+        return 0;
+
+    feedback->rating = (int)value;
+
+    if (strlen(fields[3]) >= sizeof(feedback->comment))
+        return 0;
+
+    strcpy(feedback->comment, fields[3]);
+
+    return 1;
+}
+
+/* Write one CSV field, escaping commas and quotation marks when needed. */
+static int writeCsvField(FILE *file, const char *value)
+{
+    int needsQuotes = 0;
+
+    for (const char *p = value; *p != '\0'; p++)
+    {
+        if (*p == ',' || *p == '"' || *p == '\n' || *p == '\r')
+        {
+            needsQuotes = 1;
+            break;
+        }
+    }
+
+    if (needsQuotes && fputc('"', file) == EOF)
+        return 0;
+
+    for (const char *p = value; *p != '\0'; p++)
+    {
+        if (*p == '"' && fputc('"', file) == EOF)
+            return 0;
+
+        if (fputc(*p, file) == EOF)
+            return 0;
+    }
+
+    if (needsQuotes && fputc('"', file) == EOF)
+        return 0;
+
+    return 1;
+}
+
+/* Write a complete feedback record in CSV format. */
+static int writeFeedbackCsvRecord(FILE *file, const Feedback *feedback)
+{
+    if (fprintf(file, "%d,%d,%d,",
+                feedback->feedbackId,
+                feedback->eventId,
+                feedback->rating) < 0)
+        return 0;
+
+    if (!writeCsvField(file, feedback->comment))
+        return 0;
+
+    return fputc('\n', file) != EOF;
+}
+
+
+
 
 /*
  * Read one line of text safely and reject empty values or
@@ -49,11 +222,7 @@ static int readInput(const char *prompt, char *buffer, size_t size)
         return 0;
     }
 
-    if (strchr(buffer, '|') != NULL)
-    {
-        printf("The character '|' is not allowed.\n");
-        return 0;
-    }
+
 
     return 1;
 }
@@ -66,7 +235,7 @@ static int generateFeedbackId(void)
 {
     FILE *file;
     char line[500];
-    int id;
+    Feedback feedback;
     int maxId = 100;
 
     file = fopen(FEEDBACK_FILE, "r");
@@ -76,8 +245,11 @@ static int generateFeedbackId(void)
 
     while (fgets(line, sizeof(line), file))
     {
-        if (sscanf(line, "%d|", &id) == 1 && id > maxId)
-            maxId = id;
+        if (parseFeedbackCsvLine(line, &feedback) &&
+            feedback.feedbackId > maxId)
+        {
+            maxId = feedback.feedbackId;
+        }
     }
 
     fclose(file);
@@ -165,12 +337,8 @@ int submitFeedback(void)
         return 0;
     }
 
-    /* Store fields in the format: feedbackId|eventId|rating|comment. */
-    if (fprintf(file, "%d|%d|%d|%s\n",
-                feedback.feedbackId,
-                feedback.eventId,
-                feedback.rating,
-                feedback.comment) < 0)
+    /* Store the feedback record in CSV format. */
+    if (!writeFeedbackCsvRecord(file, &feedback))
     {
         printf("\nError saving feedback.\n");
         fclose(file);
@@ -206,14 +374,10 @@ void viewAllFeedback(void)
         return;
     }
 
-    /* Parse each record and print only records with all fields present. */
+        /* Parse each CSV record and display valid feedback entries. */
     while (fgets(line, sizeof(line), file))
     {
-        if (sscanf(line, "%d|%d|%d|%299[^\n]",
-                   &feedback.feedbackId,
-                   &feedback.eventId,
-                   &feedback.rating,
-                   feedback.comment) == 4)
+        if (parseFeedbackCsvLine(line, &feedback))
         {
             printf("\nFeedback ID: %d\n", feedback.feedbackId);
             printf("Event ID:    %d\n", feedback.eventId);
@@ -262,14 +426,10 @@ void viewFeedbackByEvent(int eventId)
         return;
     }
 
-    /* Scan feedback records and print those associated with eventId. */
+    /* Scan CSV records and print feedback associated with eventId. */
     while (fgets(line, sizeof(line), file))
     {
-        if (sscanf(line, "%d|%d|%d|%299[^\n]",
-                   &feedback.feedbackId,
-                   &feedback.eventId,
-                   &feedback.rating,
-                   feedback.comment) == 4)
+        if (parseFeedbackCsvLine(line, &feedback))
         {
             if (feedback.eventId == eventId)
             {
@@ -320,14 +480,10 @@ double calculateAverageRating(int eventId)
         return -1.0;
     }
 
-    /* Accumulate ratings only for feedback belonging to eventId. */
+        /* Accumulate ratings from valid CSV records for the requested event. */
     while (fgets(line, sizeof(line), file))
     {
-        if (sscanf(line, "%d|%d|%d|%299[^\n]",
-                   &feedback.feedbackId,
-                   &feedback.eventId,
-                   &feedback.rating,
-                   feedback.comment) == 4)
+        if (parseFeedbackCsvLine(line, &feedback))
         {
             if (feedback.eventId == eventId)
             {

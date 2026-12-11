@@ -12,10 +12,216 @@
  * Stores users and securely hashes passwords with PBKDF2-HMAC-SHA256.
  */
 
-#define USERS_FILE "data/users.txt"
+#define USERS_FILE "data/users.csv"
 #define SALT_LENGTH 16
 #define HASH_LENGTH 32
 #define PBKDF2_ITERATIONS 600000
+#define CSV_FIELD_COUNT 4
+#define CSV_FIELD_SIZE PASSWORD_LENGTH
+
+/* Parse one CSV line into four fields. */
+static int parseCsvFields(const char *line,
+                          char fields[CSV_FIELD_COUNT][CSV_FIELD_SIZE])
+{
+    int field = 0;
+    int index = 0;
+    int quoted;
+
+    if (line == NULL)
+        return 0;
+
+    while (field < CSV_FIELD_COUNT)
+    {
+        index = 0;
+        quoted = 0;
+
+        if (*line == '"')
+        {
+            quoted = 1;
+            line++;
+        }
+
+        while (*line != '\0')
+        {
+            if (quoted)
+            {
+                if (*line == '"')
+                {
+                    if (*(line + 1) == '"')
+                    {
+                        if (index >= CSV_FIELD_SIZE - 1)
+                            return 0;
+
+                        fields[field][index++] = '"';
+                        line += 2;
+                    }
+                    else
+                    {
+                        line++;
+                        quoted = 0;
+                        break;
+                    }
+                }
+                else
+                {
+                    if (index >= CSV_FIELD_SIZE - 1)
+                        return 0;
+
+                    fields[field][index++] = *line++;
+                }
+            }
+            else
+            {
+                if (*line == ',')
+                    break;
+
+                if (*line == '\r' || *line == '\n')
+                    break;
+
+                if (*line == '"')
+                    return 0;
+
+                if (index >= CSV_FIELD_SIZE - 1)
+                    return 0;
+
+                fields[field][index++] = *line++;
+            }
+        }
+
+        if (quoted)
+            return 0;
+
+        fields[field][index] = '\0';
+
+        if (field < CSV_FIELD_COUNT - 1)
+        {
+            if (*line != ',')
+                return 0;
+
+            line++;
+        }
+        else
+        {
+            if (*line != '\0' && *line != '\r' && *line != '\n')
+                return 0;
+        }
+
+        field++;
+    }
+
+    return 1;
+}
+
+/* Convert a CSV line into a User structure. */
+static int parseUserCsvLine(const char *line, User *user)
+{
+    char fields[CSV_FIELD_COUNT][CSV_FIELD_SIZE];
+    char *end;
+    long id;
+
+    if (user == NULL || !parseCsvFields(line, fields))
+        return 0;
+
+    id = strtol(fields[0], &end, 10);
+
+    if (fields[0][0] == '\0' || *end != '\0' ||
+        id <= 0 || id > INT_MAX)
+        return 0;
+
+    if (strlen(fields[1]) >= sizeof(user->username) ||
+        strlen(fields[2]) >= sizeof(user->passwordHash) ||
+        strlen(fields[3]) >= sizeof(user->role))
+        return 0;
+
+    user->userId = (int)id;
+
+    strcpy(user->username, fields[1]);
+    strcpy(user->passwordHash, fields[2]);
+    strcpy(user->role, fields[3]);
+
+    return 1;
+}
+
+/* Write one CSV field, escaping commas and quotation marks. */
+static void writeCsvField(FILE *file, const char *value)
+{
+    int needsQuotes = 0;
+
+    for (const char *p = value; *p != '\0'; p++)
+    {
+        if (*p == ',' || *p == '"' || *p == '\n' || *p == '\r')
+        {
+            needsQuotes = 1;
+            break;
+        }
+    }
+
+    if (needsQuotes)
+        fputc('"', file);
+
+    for (const char *p = value; *p != '\0'; p++)
+    {
+        if (*p == '"')
+            fputc('"', file);
+
+        fputc(*p, file);
+    }
+
+    if (needsQuotes)
+        fputc('"', file);
+}
+
+/* Write a complete user record in CSV format. */
+static int writeUserCsvRecord(FILE *file, const User *user)
+{
+    if (file == NULL || user == NULL)
+        return 0;
+
+    fprintf(file, "%d,", user->userId);
+    writeCsvField(file, user->username);
+    fputc(',', file);
+    writeCsvField(file, user->passwordHash);
+    fputc(',', file);
+    writeCsvField(file, user->role);
+    fputc('\n', file);
+
+    return !ferror(file);
+}
+
+
+
+
+
+/* Create the CSV file header if the file is empty. */
+static int ensureUsersCsvHeader(void)
+{
+    FILE *file = fopen(USERS_FILE, "a+");
+
+    if (file == NULL)
+        return 0;
+
+    if (fseek(file, 0, SEEK_END) != 0)
+    {
+        fclose(file);
+        return 0;
+    }
+
+    if (ftell(file) == 0)
+    {
+        if (fprintf(file, "userId,username,passwordHash,role\n") < 0)
+        {
+            fclose(file);
+            return 0;
+        }
+    }
+
+    fclose(file);
+    return 1;
+}
+
+
+
+
 
 /*
  * Passwords are never stored directly.  The login and registration
@@ -145,16 +351,11 @@ static int createAdminAccount(void);
 /* Initialize the authentication system. */
 int initializeAuthSystem()
 {
-    /* Create the storage file if it does not already exist. */
-    FILE *file = fopen(USERS_FILE, "a");
-
-    if (file == NULL)
+    if (!ensureUsersCsvHeader())
     {
-        printf("\nError: Unable to access user storage file.\n");
+        printf("\nError: Unable to initialize users.csv!\n");
         return 0;
     }
-
-    fclose(file);
 
     /* The application requires at least one administrator account. */
     int adminStatus = adminExists();
@@ -179,31 +380,35 @@ int initializeAuthSystem()
 
 
 /* Check whether a username already exists. */
-static int usernameExists(const char *username)
+int usernameExists(const char *username)
 {
-    /* A missing file means no username has been registered yet. */
     FILE *file = fopen(USERS_FILE, "r");
+    User user;
+    char line[512];
 
     if (file == NULL)
-    {
         return -1;
-    }
 
-    User user;
-
-        /* Parse pipe-delimited records and stop at the matching username. */
-        while (fscanf(file, "%d|%49[^|]|%159[^|]|%9[^\n]",
-                    &user.userId,
-                    user.username,
-                    user.passwordHash,
-                    user.role) == 4)
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        if (strcmp(line, "userId,username,passwordHash,role\n") == 0 ||
+            strcmp(line, "userId,username,passwordHash,role\r\n") == 0)
         {
-            if (strcmp(user.username, username) == 0)
-            {
-                fclose(file);
-                return 1;
-            }
+            continue;
         }
+
+        if (!parseUserCsvLine(line, &user))
+        {
+            fclose(file);
+            return -1;
+        }
+
+        if (strcmp(user.username, username) == 0)
+        {
+            fclose(file);
+            return 1;
+        }
+    }
 
     fclose(file);
     return 0;
@@ -212,25 +417,30 @@ static int usernameExists(const char *username)
 
 
 
-/* Check whether an administrator account already exists. */
-static int adminExists(void)
+/* Check whether an administrator account exists. */
+int adminExists()
 {
-    /* Search stored roles for the required initial administrator. */
     FILE *file = fopen(USERS_FILE, "r");
+    User user;
+    char line[512];
 
     if (file == NULL)
-    {
         return -1;
-    }
 
-    User user;
-
-    while (fscanf(file, "%d|%49[^|]|%159[^|]|%9[^\n]",
-                  &user.userId,
-                  user.username,
-                  user.passwordHash,
-                  user.role) == 4)
+    while (fgets(line, sizeof(line), file) != NULL)
     {
+        if (strcmp(line, "userId,username,passwordHash,role\n") == 0 ||
+            strcmp(line, "userId,username,passwordHash,role\r\n") == 0)
+        {
+            continue;
+        }
+
+        if (!parseUserCsvLine(line, &user))
+        {
+            fclose(file);
+            return -1;
+        }
+
         if (strcmp(user.role, "admin") == 0)
         {
             fclose(file);
@@ -249,59 +459,35 @@ static int generateUserId()
 {
     FILE *file = fopen(USERS_FILE, "r");
 
-    /* IDs begin above 100 and the highest stored ID is always used. */
-    int maxId = 100;
-    User user;
-
     if (file == NULL)
-    {
         return -1;
-    }
 
-    char line[256];
+    char line[512];
+    User user;
+    int maxId = 100;
 
-    /* Reading the complete file also detects truncated or malformed records. */
     while (fgets(line, sizeof(line), file) != NULL)
     {
-        int consumed = 0;
+        if (strcmp(line, "userId,username,passwordHash,role\n") == 0 ||
+            strcmp(line, "userId,username,passwordHash,role\r\n") == 0)
+        {
+            continue;
+        }
 
-        if (sscanf(line, "%d|%49[^|]|%159[^|]|%9[^\r\n]%n",
-                &user.userId,
-                user.username,
-                user.passwordHash,
-                user.role,
-                &consumed) != 4)
+        if (!parseUserCsvLine(line, &user))
         {
             fclose(file);
             return -1;
         }
 
-        /* Reject unexpected characters after a record. */
-        for (int i = consumed; line[i] != '\0'; i++)
-        {
-            if (line[i] != '\r' && line[i] != '\n')
-            {
-                fclose(file);
-                return -1;
-            }
-        }
-
         if (user.userId > maxId)
-        {
             maxId = user.userId;
-        }
-    }
-    if (ferror(file))
-    {
-        fclose(file);
-        return -1;
     }
 
     fclose(file);
+
     if (maxId == INT_MAX)
-    {
         return -1;
-    }
 
     return maxId + 1;
 }
@@ -667,13 +853,15 @@ int usernameStatus = usernameExists(username);
         return 0;
     }
 
-    int writeSuccess = fprintf(
-        file,
-        "%d|%s|%s|user\n",
-        newUserId,
-        username,
-        encodedHash
-    ) >= 0;
+    User newUser;
+
+    newUser.userId = newUserId;
+
+    strcpy(newUser.username, username);
+    strcpy(newUser.passwordHash, encodedHash);
+    strcpy(newUser.role, "user");
+
+    int writeSuccess = writeUserCsvRecord(file, &newUser);
 
     /* Treat either the write or close operation as part of persistence success. */
     if (fclose(file) != 0)
@@ -789,13 +977,15 @@ static int createAdminAccount(void)
         return 0;
     }
 
-    int writeSuccess = fprintf(
-        file,
-        "%d|%s|%s|admin\n",
-        newUserId,
-        username,
-        encodedHash
-    ) >= 0;
+    User newAdmin;
+
+    newAdmin.userId = newUserId;
+
+    strcpy(newAdmin.username, username);
+    strcpy(newAdmin.passwordHash, encodedHash);
+    strcpy(newAdmin.role, "admin");
+
+    int writeSuccess = writeUserCsvRecord(file, &newAdmin);
 
     if (fclose(file) != 0)
     {
@@ -882,26 +1072,35 @@ username[strcspn(username, "\n")] = '\0';
 
     User user;
     int authenticated = 0;
+    char line[512];
 
-/* Scan records until the matching account is found or the file ends. */
-while (fscanf(file, "%d|%49[^|]|%159[^|]|%9[^\n]",
-              &user.userId,
-              user.username,
-              user.passwordHash,
-              user.role) == 4)
-{
-    if (strcmp(user.username, username) == 0)
+    /* Read and parse CSV records until the matching account is found. */
+    while (fgets(line, sizeof(line), file) != NULL)
     {
-        /* Verification happens here so no plaintext password is written or returned. */
-        if (verifyPassword(password, user.passwordHash))
+        if (strcmp(line, "userId,username,passwordHash,role\n") == 0 ||
+            strcmp(line, "userId,username,passwordHash,role\r\n") == 0)
         {
-            *loggedInUser = user;
-            authenticated = 1;
+            continue;
         }
 
-        break;
+        if (!parseUserCsvLine(line, &user))
+        {
+            printf("\nError: Invalid user record in database.\n");
+            fclose(file);
+            return 0;
+        }
+
+        if (strcmp(user.username, username) == 0)
+        {
+            if (verifyPassword(password, user.passwordHash))
+            {
+                *loggedInUser = user;
+                authenticated = 1;
+            }
+
+            break;
+        }
     }
-}
 
     fclose(file);
 

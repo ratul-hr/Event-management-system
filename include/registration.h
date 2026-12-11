@@ -11,7 +11,7 @@
 #define PHONE_LENGTH 20
 
 /*
- * Represents one participant registration stored in registrations.txt.
+  * Represents one participant registration stored in registrations.csv.
  * Each record links an event and a user with participant contact details.
  */
 typedef struct {

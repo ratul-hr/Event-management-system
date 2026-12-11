@@ -4,16 +4,18 @@
 
 #include "../include/registration.h"
 
-#define REGISTRATIONS_FILE "data/registrations.txt"
+#define REGISTRATIONS_FILE "data/registrations.csv"
 #define TEMP_FILE "data/registrations.tmp"
+#define CSV_FIELD_COUNT 6
+#define CSV_FIELD_SIZE 300
 
 /*
  * Registration module:
  * Stores event registrations and supports listing, searching,
  * cancelling, and ownership-restricted cancellation.
  *
- * Records use a pipe-delimited format:
- * registrationId|eventId|userId|name|email|phone
+ * Records use CSV format:
+ * registrationId,eventId,userId,name,email,phone
  */
 
 /* Read a line safely and remove its newline terminator. */
@@ -23,6 +25,332 @@ void readInput(char *buffer, int size) {
         buffer[strcspn(buffer, "\n")] = '\0';
     }
 }
+
+
+
+/* Parse a CSV line while supporting quoted fields and escaped quotes. */
+static int parseCsvFields(
+    const char *line,
+    char fields[CSV_FIELD_COUNT][CSV_FIELD_SIZE])
+{
+    int field = 0;
+    int position = 0;
+    int inQuotes = 0;
+    int afterQuote = 0;
+    int atFieldStart = 1;
+
+    for (int i = 0; line[i] != '\0'; i++)
+    {
+        char ch = line[i];
+
+        if (inQuotes)
+        {
+            if (ch == '"')
+            {
+                if (line[i + 1] == '"')
+                {
+                    ch = '"';
+                    i++;
+                }
+                else
+                {
+                    inQuotes = 0;
+                    afterQuote = 1;
+                    continue;
+                }
+            }
+
+            if (position >= CSV_FIELD_SIZE - 1)
+                return 0;
+
+            fields[field][position++] = ch;
+        }
+        else if (afterQuote)
+        {
+            if (ch == ',')
+            {
+                fields[field][position] = '\0';
+                field++;
+
+                if (field >= CSV_FIELD_COUNT)
+                    return 0;
+
+                position = 0;
+                atFieldStart = 1;
+                afterQuote = 0;
+            }
+            else if (ch == '\n' || ch == '\r')
+            {
+                break;
+            }
+            else
+            {
+                return 0;
+            }
+        }
+        else if (atFieldStart && ch == '"')
+        {
+            inQuotes = 1;
+            atFieldStart = 0;
+        }
+        else if (ch == ',')
+        {
+            fields[field][position] = '\0';
+            field++;
+
+            if (field >= CSV_FIELD_COUNT)
+                return 0;
+
+            position = 0;
+            atFieldStart = 1;
+        }
+        else if (ch == '\n' || ch == '\r')
+        {
+            break;
+        }
+        else
+        {
+            if (ch == '"' || position >= CSV_FIELD_SIZE - 1)
+                return 0;
+
+            fields[field][position++] = ch;
+            atFieldStart = 0;
+        }
+    }
+
+    if (inQuotes)
+        return 0;
+
+    fields[field][position] = '\0';
+
+    return field == CSV_FIELD_COUNT - 1;
+}
+
+
+
+
+/* Convert one CSV record into a Registration structure. */
+static int parseRegistrationCsvLine(
+    const char *line,
+    Registration *r)
+{
+    char fields[CSV_FIELD_COUNT][CSV_FIELD_SIZE];
+    char *end;
+    long value;
+
+    if (r == NULL || !parseCsvFields(line, fields))
+        return 0;
+
+    value = strtol(fields[0], &end, 10);
+    if (*fields[0] == '\0' || *end != '\0' ||
+        value <= 0 || value > 2147483647L)
+        return 0;
+
+    r->registrationId = (int)value;
+
+    value = strtol(fields[1], &end, 10);
+    if (*fields[1] == '\0' || *end != '\0' ||
+        value <= 0 || value > 2147483647L)
+        return 0;
+
+    r->eventId = (int)value;
+
+    value = strtol(fields[2], &end, 10);
+    if (*fields[2] == '\0' || *end != '\0' ||
+        value <= 0 || value > 2147483647L)
+        return 0;
+
+    r->userId = (int)value;
+
+    if (strlen(fields[3]) >= sizeof(r->name) ||
+        strlen(fields[4]) >= sizeof(r->email) ||
+        strlen(fields[5]) >= sizeof(r->phone))
+        return 0;
+
+    strcpy(r->name, fields[3]);
+    strcpy(r->email, fields[4]);
+    strcpy(r->phone, fields[5]);
+
+    return 1;
+}
+
+
+
+
+/* Write one CSV field, escaping quotes when necessary. */
+static void writeCsvField(FILE *fp, const char *value)
+{
+    fputc('"', fp);
+
+    while (*value != '\0')
+    {
+        if (*value == '"')
+            fputc('"', fp);
+
+        fputc(*value, fp);
+        value++;
+    }
+
+    fputc('"', fp);
+}
+
+/* Write a complete registration record in CSV format. */
+static void writeRegistrationCsvRecord(FILE *fp, const Registration *r)
+{
+    fprintf(fp, "%d,%d,%d,",
+            r->registrationId,
+            r->eventId,
+            r->userId);
+
+    writeCsvField(fp, r->name);
+    fputc(',', fp);
+
+    writeCsvField(fp, r->email);
+    fputc(',', fp);
+
+    writeCsvField(fp, r->phone);
+    fputc('\n', fp);
+}
+
+
+
+
+
+/* Extract an event ID and capacity from a CSV event record. */
+static int parseEventCapacityCsvLine(
+    const char *line,
+    int *eventId,
+    int *capacity)
+{
+    char fields[9][300];
+    int field = 0;
+    int position = 0;
+    int inQuotes = 0;
+    int afterQuote = 0;
+    int atFieldStart = 1;
+    char *end;
+    long value;
+
+    for (int i = 0; line[i] != '\0'; i++)
+    {
+        char ch = line[i];
+
+        if (inQuotes)
+        {
+            if (ch == '"')
+            {
+                if (line[i + 1] == '"')
+                {
+                    i++;
+                    ch = '"';
+                }
+                else
+                {
+                    inQuotes = 0;
+                    afterQuote = 1;
+                    continue;
+                }
+            }
+
+            if (position >= 299)
+                return 0;
+
+            fields[field][position++] = ch;
+        }
+        else if (afterQuote)
+        {
+            if (ch == ',')
+            {
+                fields[field][position] = '\0';
+                field++;
+
+                if (field >= 9)
+                    return 0;
+
+                position = 0;
+                atFieldStart = 1;
+                afterQuote = 0;
+            }
+            else if (ch == '\n' || ch == '\r')
+            {
+                break;
+            }
+            else
+            {
+                return 0;
+            }
+        }
+        else if (atFieldStart && ch == '"')
+        {
+            inQuotes = 1;
+            atFieldStart = 0;
+        }
+        else if (ch == ',')
+        {
+            fields[field][position] = '\0';
+            field++;
+
+            if (field >= 9)
+                return 0;
+
+            position = 0;
+            atFieldStart = 1;
+        }
+        else if (ch == '\n' || ch == '\r')
+        {
+            break;
+        }
+        else
+        {
+            if (ch == '"' || position >= 299)
+                return 0;
+
+            fields[field][position++] = ch;
+            atFieldStart = 0;
+        }
+    }
+
+    if (inQuotes)
+        return 0;
+
+    fields[field][position] = '\0';
+
+    if (field != 7 && field != 8)
+    return 0;
+
+
+    /* Extract and validate the event ID. */
+    value = strtol(fields[0], &end, 10);
+
+    if (fields[0][0] == '\0' || *end != '\0' ||
+        value <= 0 || value > 2147483647L)
+    {
+        return 0;
+    }
+
+    *eventId = (int)value;
+
+    /* Older event records without a capacity are treated as unlimited. */
+    if (field == 7)
+    {
+        *capacity = -1;
+    }
+    else
+    {
+        value = strtol(fields[8], &end, 10);
+
+        if (*fields[8] == '\0' || *end != '\0' ||
+            value < -1 || value > 2147483647L)
+            return 0;
+
+        *capacity = (int)value;
+    }
+    return 1;
+    }
+
+
+
+
 
 /* Prompt until a valid positive 32-bit integer is entered. */
 int readPositiveInt(const char *message) {
@@ -57,34 +385,34 @@ int readPositiveInt(const char *message) {
 }
 
 /* Find the largest stored registration ID and return the next one. */
-int getNextRegistrationId(void) {
+int getNextRegistrationId(void)
+{
     FILE *fp;
     Registration r;
+    char line[2000];
     int maxId = 0;
 
-    /* An absent file has no existing records, so numbering starts at one. */
     fp = fopen(REGISTRATIONS_FILE, "r");
 
-    if (fp == NULL) {
+    if (fp == NULL)
+    {
         return 1;
     }
 
-while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
-              &r.registrationId,
-              &r.eventId,
-              &r.userId,
-              r.name,
-              r.email,
-              r.phone) == 6)
-{
-    /* Track the largest valid registration ID found in the storage file. */
-    if (r.registrationId > maxId)
+    while (fgets(line, sizeof(line), fp) != NULL)
     {
-        maxId = r.registrationId;
+        /* Skip the CSV header and ignore invalid records. */
+        if (parseRegistrationCsvLine(line, &r))
+        {
+            if (r.registrationId > maxId)
+            {
+                maxId = r.registrationId;
+            }
+        }
     }
-}
 
     fclose(fp);
+
     return maxId + 1;
 }
 
@@ -98,17 +426,18 @@ static int isEventFull(int eventId)
     FILE *eventFile;
     FILE *registrationFile;
 
-    char eventLine[800];
-    char registrationLine[800];
+    char eventLine[2000];
+    char registrationLine[2000];
 
     int currentEventId;
-    int capacity;
+    int capacity = -1;
     int registeredCount = 0;
-    int parsedFields;
     int foundEvent = 0;
 
-    /* Open the event storage file. */
-    eventFile = fopen("data/events.txt", "r");
+    Registration r;
+
+    /* Open the CSV event storage file. */
+    eventFile = fopen("data/events.csv", "r");
 
     if (eventFile == NULL)
     {
@@ -119,29 +448,14 @@ static int isEventFull(int eventId)
     /* Find the requested event and retrieve its capacity. */
     while (fgets(eventLine, sizeof(eventLine), eventFile) != NULL)
     {
-        parsedFields = sscanf(eventLine,
-            "%d|%99[^|]|%299[^|]|%10[^|]|%10[^|]|%5[^|]|%5[^|]|%99[^|]|%d",
-            &currentEventId,
-            (char[100]){0},
-            (char[300]){0},
-            (char[11]){0},
-            (char[11]){0},
-            (char[6]){0},
-            (char[6]){0},
-            (char[100]){0},
-            &capacity);
-
-        if (parsedFields == 9 && currentEventId == eventId)
+        if (parseEventCapacityCsvLine(
+                eventLine, &currentEventId, &capacity))
         {
-            foundEvent = 1;
-            break;
-        }
-
-        if (parsedFields == 8 && currentEventId == eventId)
-        {
-            foundEvent = 1;
-            capacity = -1;
-            break;
+            if (currentEventId == eventId)
+            {
+                foundEvent = 1;
+                break;
+            }
         }
     }
 
@@ -153,27 +467,24 @@ static int isEventFull(int eventId)
         return -1;
     }
 
-    /* Legacy events without a specified capacity are treated as unlimited. */
+    /* Events without a specified capacity are treated as unlimited. */
     if (capacity == -1)
     {
         return 0;
     }
 
-    /* Open registration records to count existing participants. */
-    registrationFile = fopen("data/registrations.txt", "r");
+    /* Open the CSV registration file to count existing participants. */
+    registrationFile = fopen(REGISTRATIONS_FILE, "r");
 
     if (registrationFile != NULL)
     {
-        while (fgets(registrationLine, sizeof(registrationLine),
+        while (fgets(registrationLine,
+                     sizeof(registrationLine),
                      registrationFile) != NULL)
         {
-            int registrationId;
-            int registeredEventId;
-
-            if (sscanf(registrationLine, "%d|%d|",
-                       &registrationId, &registeredEventId) == 2)
+            if (parseRegistrationCsvLine(registrationLine, &r))
             {
-                if (registeredEventId == eventId)
+                if (r.eventId == eventId)
                 {
                     registeredCount++;
                 }
@@ -195,13 +506,10 @@ static int isEventFull(int eventId)
 static int hasUserRegisteredForEvent(int userId, int eventId)
 {
     FILE *file;
-    char line[800];
+    char line[2000];
+    Registration r;
 
-    int registrationId;
-    int registeredEventId;
-    int registeredUserId;
-
-    /* Open existing registration records. */
+    /* Open existing CSV registration records. */
     file = fopen(REGISTRATIONS_FILE, "r");
 
     if (file == NULL)
@@ -212,13 +520,9 @@ static int hasUserRegisteredForEvent(int userId, int eventId)
     /* Search for an existing registration by this user. */
     while (fgets(line, sizeof(line), file) != NULL)
     {
-        if (sscanf(line, "%d|%d|%d",
-                   &registrationId,
-                   &registeredEventId,
-                   &registeredUserId) == 3)
+        if (parseRegistrationCsvLine(line, &r))
         {
-            if (registeredEventId == eventId &&
-                registeredUserId == userId)
+            if (r.eventId == eventId && r.userId == userId)
             {
                 fclose(file);
                 return 1;
@@ -234,28 +538,28 @@ static int hasUserRegisteredForEvent(int userId, int eventId)
 
 
 /* Collect participant details and append a new registration. */
-void registerForEvent(int userId) {
+void registerForEvent(int userId)
+{
     FILE *fp;
     Registration r;
 
     printf("\n========== EVENT REGISTRATION ==========\n");
 
-    /* Allocate a new registration ID before collecting the remaining fields. */
+    /* Allocate a new registration ID. */
     r.registrationId = getNextRegistrationId();
 
-    /* The authenticated user ID is attached to the registration record. */
+    /* Attach the authenticated user's ID. */
     r.userId = userId;
 
-    /* Event IDs must be positive and within the supported integer range. */
+    /* Collect and validate the event ID. */
     r.eventId = readPositiveInt("Enter Event ID: ");
 
-    if (r.eventId == -1) {
+    if (r.eventId == -1)
+    {
         return;
     }
 
-
-
-        /* Prevent the same user from registering for the same event twice. */
+    /* Prevent duplicate registrations. */
     if (hasUserRegisteredForEvent(userId, r.eventId))
     {
         printf("\nREGISTRATION FAILED: You are already registered "
@@ -263,9 +567,7 @@ void registerForEvent(int userId) {
         return;
     }
 
-
-
-    /* Check whether the selected event has reached its capacity. */
+    /* Check event capacity. */
     int capacityStatus = isEventFull(r.eventId);
 
     if (capacityStatus == -1)
@@ -279,11 +581,12 @@ void registerForEvent(int userId) {
         return;
     }
 
+    /* Collect participant information. */
     printf("Enter Participant Name: ");
     readInput(r.name, NAME_LENGTH);
 
-    /* Reject empty names and pipe characters used as field separators. */
-    if (strlen(r.name) == 0 || strchr(r.name, '|') != NULL) {
+    if (strlen(r.name) == 0)
+    {
         printf("Invalid name!\n");
         return;
     }
@@ -291,9 +594,8 @@ void registerForEvent(int userId) {
     printf("Enter Email Address: ");
     readInput(r.email, EMAIL_LENGTH);
 
-    /* Basic email validation requires a nonempty value and an at sign. */
-    if (strlen(r.email) == 0 || strchr(r.email, '|') != NULL ||
-        strchr(r.email, '@') == NULL) {
+    if (strlen(r.email) == 0 || strchr(r.email, '@') == NULL)
+    {
         printf("Invalid email address!\n");
         return;
     }
@@ -301,29 +603,39 @@ void registerForEvent(int userId) {
     printf("Enter Phone Number: ");
     readInput(r.phone, PHONE_LENGTH);
 
-    /* A phone value must be nonempty and cannot contain the delimiter. */
-    if (strlen(r.phone) == 0 || strchr(r.phone, '|') != NULL) {
+    if (strlen(r.phone) == 0)
+    {
         printf("Invalid phone number!\n");
         return;
     }
 
-    fp = fopen(REGISTRATIONS_FILE, "a");
+    /* Open the CSV file for appending and reading. */
+    fp = fopen(REGISTRATIONS_FILE, "a+");
 
-    /* Append mode preserves all existing registration records. */
-    if (fp == NULL) {
-        printf("Error opening registrations.txt!\n");
+    if (fp == NULL)
+    {
+        printf("Error opening registrations.csv!\n");
         return;
     }
 
-    fprintf(fp, "%d|%d|%d|%s|%s|%s\n",
-        r.registrationId,
-        r.eventId,
-        r.userId,
-        r.name,
-        r.email,
-        r.phone);
+    /* Write the CSV header if the file is empty. */
+    fseek(fp, 0, SEEK_END);
 
-    /* Closing the file completes the persistent append operation. */
+    if (ftell(fp) == 0)
+    {
+        fprintf(fp, "registrationId,eventId,userId,name,email,phone\n");
+    }
+
+    /* Write the registration as a CSV record. */
+    writeRegistrationCsvRecord(fp, &r);
+
+    if (ferror(fp))
+    {
+        printf("Error writing registration data!\n");
+        fclose(fp);
+        return;
+    }
+
     fclose(fp);
 
     printf("\nRegistration successful!\n");
@@ -333,17 +645,19 @@ void registerForEvent(int userId) {
 
 
 
-
 /* Display all stored registration records. */
-void viewAllRegistrations(void) {
+void viewAllRegistrations(void)
+{
     FILE *fp;
     Registration r;
+    char line[2000];
     int found = 0;
 
-    /* Reading an absent file means that no registrations exist yet. */
+    /* Open the CSV registration file. */
     fp = fopen(REGISTRATIONS_FILE, "r");
 
-    if (fp == NULL) {
+    if (fp == NULL)
+    {
         printf("\nNo registration records found.\n");
         return;
     }
@@ -351,35 +665,33 @@ void viewAllRegistrations(void) {
     printf("\n============= ALL REGISTRATIONS =============\n");
 
     printf("%-10s %-10s %-10s %-20s %-25s %-15s\n",
-       "Reg ID", "Event ID", "User ID","Name", "Email", "Phone");
+           "Reg ID", "Event ID", "User ID",
+           "Name", "Email", "Phone");
 
     printf("--------------------------------------------------------------------------\n");
 
-while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
-              &r.registrationId,
-              &r.eventId,
-              &r.userId,
-              r.name,
-              r.email,
-              r.phone) == 6)
-{
-    /* Print each complete, successfully parsed registration as a table row. */
-    printf("%-10d %-10d %-10d %-20s %-25s %-15s\n",
-           r.registrationId,
-           r.eventId,
-           r.userId,
-           r.name,
-           r.email,
-           r.phone);
+    /* Read and display each valid CSV registration record. */
+    while (fgets(line, sizeof(line), fp) != NULL)
+    {
+        if (parseRegistrationCsvLine(line, &r))
+        {
+            printf("%-10d %-10d %-10d %-20s %-25s %-15s\n",
+                   r.registrationId,
+                   r.eventId,
+                   r.userId,
+                   r.name,
+                   r.email,
+                   r.phone);
 
-    found = 1;
-}
+            found = 1;
+        }
+    }
 
-    if (!found) {
+    if (!found)
+    {
         printf("No registrations available.\n");
     }
 
-    /* Release the source file after all records have been displayed. */
     fclose(fp);
 }
 
@@ -388,6 +700,7 @@ void viewMyRegistrations(int userId)
 {
     FILE *fp;
     Registration r;
+    char line[2000];
     int found = 0;
 
     fp = fopen(REGISTRATIONS_FILE, "r");
@@ -405,24 +718,22 @@ void viewMyRegistrations(int userId)
 
     printf("---------------------------------------------------------------------\n");
 
-    while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
-                  &r.registrationId,
-                  &r.eventId,
-                  &r.userId,
-                  r.name,
-                  r.email,
-                  r.phone) == 6)
+    /* Read CSV records and filter by the authenticated user's ID. */
+    while (fgets(line, sizeof(line), fp) != NULL)
     {
-        if (r.userId == userId)
+        if (parseRegistrationCsvLine(line, &r))
         {
-            printf("%-10d %-10d %-20s %-25s %-15s\n",
-                   r.registrationId,
-                   r.eventId,
-                   r.name,
-                   r.email,
-                   r.phone);
+            if (r.userId == userId)
+            {
+                printf("%-10d %-10d %-20s %-25s %-15s\n",
+                       r.registrationId,
+                       r.eventId,
+                       r.name,
+                       r.email,
+                       r.phone);
 
-            found = 1;
+                found = 1;
+            }
         }
     }
 
@@ -436,44 +747,45 @@ void viewMyRegistrations(int userId)
 
 
 /* Search for and display a registration by ID. */
-void searchRegistrationById(int id) {
+void searchRegistrationById(int id)
+{
     FILE *fp;
     Registration r;
+    char line[2000];
     int found = 0;
 
-    /* Open the registrations file before scanning for the requested ID. */
+    /* Open the CSV registration file. */
     fp = fopen(REGISTRATIONS_FILE, "r");
 
-    if (fp == NULL) {
+    if (fp == NULL)
+    {
         printf("No registration records found.\n");
         return;
     }
 
-    while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
-              &r.registrationId,
-              &r.eventId,
-              &r.userId,
-              r.name,
-              r.email,
-              r.phone) == 6)
-{
-    if (r.registrationId == id)
+    /* Search through the CSV records. */
+    while (fgets(line, sizeof(line), fp) != NULL)
     {
-        /* Display all available fields and stop after the first exact match. */
-        printf("\n========== REGISTRATION DETAILS ==========\n");
-        printf("Registration ID : %d\n", r.registrationId);
-        printf("Event ID        : %d\n", r.eventId);
-        printf("User ID         : %d\n", r.userId);
-        printf("Participant     : %s\n", r.name);
-        printf("Email           : %s\n", r.email);
-        printf("Phone           : %s\n", r.phone);
+        if (parseRegistrationCsvLine(line, &r))
+        {
+            if (r.registrationId == id)
+            {
+                printf("\n========== REGISTRATION DETAILS ==========\n");
+                printf("Registration ID : %d\n", r.registrationId);
+                printf("Event ID        : %d\n", r.eventId);
+                printf("User ID         : %d\n", r.userId);
+                printf("Participant     : %s\n", r.name);
+                printf("Email           : %s\n", r.email);
+                printf("Phone           : %s\n", r.phone);
 
-        found = 1;
-        break;
+                found = 1;
+                break;
+            }
+        }
     }
-}
 
-    if (!found) {
+    if (!found)
+    {
         printf("\nRegistration not found!\n");
     }
 
@@ -481,67 +793,105 @@ void searchRegistrationById(int id) {
 }
 
 /* Cancel any registration by ID for the administrator workflow. */
-void cancelRegistration(int id) {
+void cancelRegistration(int id)
+{
     FILE *fp, *temp;
     Registration r;
+    char line[2000];
     int found = 0;
+    int error = 0;
 
-    /* Read the original file so only the requested record is omitted. */
+    /* Open the original CSV registration file. */
     fp = fopen(REGISTRATIONS_FILE, "r");
 
-    if (fp == NULL) {
+    if (fp == NULL)
+    {
         printf("No registration records found.\n");
         return;
     }
 
+    /* Create a temporary CSV file. */
     temp = fopen(TEMP_FILE, "w");
 
-    /* The temporary file is used before replacing the original data file. */
-    if (temp == NULL) {
+    if (temp == NULL)
+    {
         printf("Error creating temporary file!\n");
         fclose(fp);
         return;
     }
 
-while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
-              &r.registrationId,
-              &r.eventId,
-              &r.userId,
-              r.name,
-              r.email,
-              r.phone) == 6)
-{
-    if (r.registrationId == id)
+    /* Write the CSV header to the temporary file. */
+    fprintf(temp, "registrationId,eventId,userId,name,email,phone\n");
+
+    /* Read and process each registration record. */
+    while (fgets(line, sizeof(line), fp) != NULL)
     {
-        /* Mark the cancellation target as found and omit it from the rewrite. */
-        found = 1;
+        /* Skip the original CSV header. */
+        if (strncmp(line, "registrationId,eventId,userId", 29) == 0)
+        {
+            continue;
+        }
+
+        /* Stop if a registration record cannot be parsed. */
+        if (!parseRegistrationCsvLine(line, &r))
+        {
+            error = 1;
+            break;
+        }
+
+        if (r.registrationId == id)
+        {
+            found = 1;
+        }
+        else
+        {
+            /* Preserve all registrations except the cancellation target. */
+            writeRegistrationCsvRecord(temp, &r);
+        }
     }
-    else
+
+    if (ferror(fp) || ferror(temp))
     {
-        /* Copy every other registration unchanged to the temporary file. */
-        fprintf(temp, "%d|%d|%d|%s|%s|%s\n",
-                r.registrationId,
-                r.eventId,
-                r.userId,
-                r.name,
-                r.email,
-                r.phone);
+        error = 1;
     }
-}
 
     fclose(fp);
     fclose(temp);
 
-    /* Replace the original file only after the target was located. */
-    if (found) {
-        if (remove(REGISTRATIONS_FILE) == 0 &&
-            rename(TEMP_FILE, REGISTRATIONS_FILE) == 0) {
+    if (error)
+    {
+        remove(TEMP_FILE);
+        printf("Error processing registration records!\n");
+        return;
+    }
+
+    if (found)
+    {
+        /* Preserve the original file before replacing it. */
+        remove("data/registrations.bak");
+
+        if (rename(REGISTRATIONS_FILE, "data/registrations.bak") != 0)
+        {
+            remove(TEMP_FILE);
+            printf("Error creating registration backup!\n");
+            return;
+        }
+
+        if (rename(TEMP_FILE, REGISTRATIONS_FILE) == 0)
+        {
+            remove("data/registrations.bak");
             printf("\nRegistration cancelled successfully!\n");
-        } else {
+        }
+        else
+        {
+            /* Restore the original file if replacement fails. */
+            rename("data/registrations.bak", REGISTRATIONS_FILE);
+            remove(TEMP_FILE);
             printf("Error updating registration file!\n");
         }
-    } else {
-        /* Clean up the temporary rewrite when no cancellation occurred. */
+    }
+    else
+    {
         remove(TEMP_FILE);
         printf("\nRegistration ID not found!\n");
     }
@@ -549,12 +899,21 @@ while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
 
 
 
-
 /* Allow a user to cancel only their own registration. */
 void cancelRegistrationForUser(int id, int userId)
 {
-    /* This ownership-aware cancellation starts with a read-only source file. */
-    FILE *fp = fopen(REGISTRATIONS_FILE, "r");
+    FILE *fp;
+    FILE *temp;
+
+    Registration r;
+    char line[2000];
+
+    int found = 0;
+    int authorized = 0;
+    int error = 0;
+
+    /* Open the original CSV registration file. */
+    fp = fopen(REGISTRATIONS_FILE, "r");
 
     if (fp == NULL)
     {
@@ -562,7 +921,8 @@ void cancelRegistrationForUser(int id, int userId)
         return;
     }
 
-    FILE *temp = fopen(TEMP_FILE, "w");
+    /* Create a temporary CSV file. */
+    temp = fopen(TEMP_FILE, "w");
 
     if (temp == NULL)
     {
@@ -571,24 +931,30 @@ void cancelRegistrationForUser(int id, int userId)
         return;
     }
 
-    Registration r;
-    int found = 0;
-    int authorized = 0;
+    /* Write the CSV header. */
+    fprintf(temp, "registrationId,eventId,userId,name,email,phone\n");
 
-    /* Rewrite the file only in memory work order while checking ownership. */
-    while (fscanf(fp, "%d|%d|%d|%99[^|]|%99[^|]|%19[^\n]",
-                  &r.registrationId,
-                  &r.eventId,
-                  &r.userId,
-                  r.name,
-                  r.email,
-                  r.phone) == 6)
+    /* Read and process every registration record. */
+    while (fgets(line, sizeof(line), fp) != NULL)
     {
+        /* Skip the CSV header. */
+        if (strncmp(line, "registrationId,eventId,userId",
+                     strlen("registrationId,eventId,userId")) == 0)
+        {
+            continue;
+        }
+
+        if (!parseRegistrationCsvLine(line, &r))
+        {
+            error = 1;
+            break;
+        }
+
         if (r.registrationId == id)
         {
             found = 1;
 
-            /* A matching ID is removable only when its stored user ID matches. */
+            /* Remove the record only if it belongs to the logged-in user. */
             if (r.userId == userId)
             {
                 authorized = 1;
@@ -596,19 +962,26 @@ void cancelRegistrationForUser(int id, int userId)
             }
         }
 
-        fprintf(temp, "%d|%d|%d|%s|%s|%s\n",
-                r.registrationId,
-                r.eventId,
-                r.userId,
-                r.name,
-                r.email,
-                r.phone);
+        /* Preserve all records that are not authorized for removal. */
+        writeRegistrationCsvRecord(temp, &r);
+    }
+
+    if (ferror(fp) || ferror(temp))
+    {
+        error = 1;
     }
 
     fclose(fp);
     fclose(temp);
 
-    /* The requested registration must exist before ownership can be reported. */
+    if (error)
+    {
+        remove(TEMP_FILE);
+        printf("\nError processing registration records.\n");
+        return;
+    }
+
+    /* Check whether the requested registration exists. */
     if (!found)
     {
         remove(TEMP_FILE);
@@ -616,21 +989,35 @@ void cancelRegistrationForUser(int id, int userId)
         return;
     }
 
+    /* Prevent unauthorized users from cancelling another user's registration. */
     if (!authorized)
     {
-        /* Delete the temporary copy and do not alter the original file. */
         remove(TEMP_FILE);
         printf("\nAccess denied: This registration does not belong to you.\n");
         return;
     }
 
-    if (remove(REGISTRATIONS_FILE) == 0 &&
-        rename(TEMP_FILE, REGISTRATIONS_FILE) == 0)
+    /* Create a backup before replacing the original CSV file. */
+    remove("data/registrations.bak");
+
+    if (rename(REGISTRATIONS_FILE, "data/registrations.bak") != 0)
     {
+        remove(TEMP_FILE);
+        printf("\nError creating registration backup.\n");
+        return;
+    }
+
+    if (rename(TEMP_FILE, REGISTRATIONS_FILE) == 0)
+    {
+        remove("data/registrations.bak");
         printf("\nYour registration was cancelled successfully!\n");
     }
     else
     {
+        /* Restore the original file if replacement fails. */
+        rename("data/registrations.bak", REGISTRATIONS_FILE);
+        remove(TEMP_FILE);
+
         printf("\nError updating registration file.\n");
     }
 }
