@@ -1,11 +1,2 @@
-<<<<<<< Updated upstream
 1|120|102|krita|krita123@gmail.com|01745678901
 2|110|102|krita|krita12@gmail.com|09865423456
-=======
-1|116|102|Rita|rita123@gmail.com|01723456789
-2|117|102|rita|kritaakter@gmail.com|01792738923
-3|116|103|zawad|dhaka321@gmail.com|01323456789
-4|116|103|ovi|esmam321@gmail.com|01323456789
-5|116|103|ovi|esmam321@gmail.com|01323456789
-6|110|103|Aisha|aisha321@gmail.com|01324567889
->>>>>>> Stashed changes
