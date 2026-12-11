@@ -14,7 +14,7 @@
 
 <img src="https://img.shields.io/badge/Language-C-blue?style=for-the-badge&logo=c&logoColor=white"/>
 <img src="https://img.shields.io/badge/Standard-C99+-00599C?style=for-the-badge&logo=c&logoColor=white"/>
-<img src="https://img.shields.io/badge/Platform-Cross--Platform-brightgreen?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/Platform-Windows%20Compatible-0078D4?style=for-the-badge&logo=windows&logoColor=white"/>
 <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge"/>
 
 <br/><br/>
@@ -52,36 +52,55 @@ Unlike traditional manual event management, this application aims to automate es
 <tr>
 <td width="50%">
 
-<h3 align="center">📅 Event Management</h3>
+<h3 align="center">🔐 Authentication System</h3>
 <p align="center">
-Create, view, update, and delete events with relevant information, including titles, descriptions, dates, times, and venues.
+User registration, login, password hashing, and role-based access control.
 </p>
 
 </td>
+<td width="50%">
+
+<h3 align="center">📅 Event Management</h3>
+<p align="center">
+Create, view, search, update, and delete events.
+</p>
+
+</td>
+</tr>
+
+<tr>
 <td width="50%">
 
 <h3 align="center">👥 Participant Registration</h3>
 <p align="center">
-Register participants for specific events and maintain registration records with confirmation details.
+Register users for events and manage their registrations.
+</p>
+
+</td>
+<td width="50%">
+
+<h3 align="center">🚫 Duplicate Prevention</h3>
+<p align="center">
+Prevent users from registering multiple times for the same event.
 </p>
 
 </td>
 </tr>
 
 <tr>
+<td width="50%">
+
+<h3 align="center">📊 Event Capacity Management</h3>
+<p align="center">
+Set participant limits and prevent registrations when an event reaches capacity.
+</p>
+
+</td>
 <td width="50%">
 
 <h3 align="center">⚡ Conflict Detection</h3>
 <p align="center">
-Identify overlapping event schedules and venue conflicts to prevent double-booking.
-</p>
-
-</td>
-<td width="50%">
-
-<h3 align="center">🏢 Venue Allocation</h3>
-<p align="center">
-Manage event venues and ensure that scheduling and location requirements are properly handled.
+Detect overlapping schedules and venue conflicts.
 </p>
 
 </td>
@@ -90,17 +109,28 @@ Manage event venues and ensure that scheduling and location requirements are pro
 <tr>
 <td width="50%">
 
-<h3 align="center">⭐ Feedback System</h3>
+<h3 align="center">🕒 Schedule Validation</h3>
 <p align="center">
-Collect participant ratings and comments to evaluate events and maintain feedback records.
+Validate dates and times and prevent scheduling events in the past.
 </p>
 
 </td>
 <td width="50%">
 
-<h3 align="center">💾 Persistent Storage</h3>
+<h3 align="center">⭐ Feedback System</h3>
 <p align="center">
-Store application data using C file handling so that records remain available across program executions.
+Collect ratings and comments and calculate average event ratings.
+</p>
+
+</td>
+</tr>
+
+<tr>
+<td colspan="2">
+
+<h3 align="center">💾 CSV Data Storage</h3>
+<p align="center">
+Store users, events, registrations, and feedback in CSV files.
 </p>
 
 </td>
@@ -118,6 +148,7 @@ Store application data using C file handling so that records remain available ac
 | <img src="https://skillicons.dev/icons?i=c" width="35"/> **C Programming** | Core application development |
 | **C99** | Programming standard |
 | <img src="https://skillicons.dev/icons?i=gcc" width="35"/> **GCC** | Compilation |
+| <img src="https://skillicons.dev/icons?i=gcc" width="35"/> **CSV (Comma-Separated Values)** | Persistent data storage |
 | <img src="https://skillicons.dev/icons?i=vscode" width="35"/> **Visual Studio Code** | Development environment |
 | <img src="https://skillicons.dev/icons?i=git" width="35"/> **Git** | Version control |
 | <img src="https://skillicons.dev/icons?i=github" width="35"/> **GitHub** | Repository hosting |
@@ -134,38 +165,52 @@ The project follows a modular structure to maintain code organization, readabili
 
 ```text
 Event-management-system/
-├── 📂 include/                  # Header declarations (.h)
-│   ├── 📄 auth.h                # Authentication declarations
-│   ├── 📄 event.h               # Event data structures & CRUD prototypes
-│   ├── 📄 registration.h        # Participant registration module specs
-│   ├── 📄 feedback.h            # Feedback collection module prototypes
-│   └── 📄 conflict.h            # Conflict detection & helper algorithms
+├── 🗂️ include/                  # Header declarations (.h)
+│   ├── 🛡️ auth.h                # Authentication declarations
+│   ├── 🗓️ event.h               # Event data structures & CRUD prototypes
+│   ├── 📝 registration.h        # Participant registration module specs
+│   ├── 💭 feedback.h            # Feedback collection module prototypes
+│   └── 🚩 conflict.h            # Conflict detection & helper algorithms
 │ 
-├── 📂 src/                      # Implementation source code (.c)
+├── 🗂️ src/                      # Implementation source code (.c)
 │   ├── 📄 main.c                # Main application menu and integration
-│   ├── 📄 auth.c                # Authentication and account management
-│   ├── 📄 event.c               # Event management and CRUD operations
-│   ├── 📄 registration.c        # Event registration management
-│   ├── 📄 feedback.c            # Feedback handling engine
-│   └── 📄 conflict.c            # Automated scheduling collision handler
+│   ├── 🛡️ auth.c                # Authentication and account management
+│   ├── 🗓️ event.c               # Event management and CRUD operations
+│   ├── 📝 registration.c        # Event registration management
+│   ├── 💭 feedback.c            # Feedback handling engine
+│   └── 🚩 conflict.c            # Automated scheduling collision handler
 │ 
-├── 📂 data/                     # Persistent local flat-file storage
-│   ├── 📄 events.txt            # Stored event records
-│   ├── 📄 registrations.txt     # Participant registration records
-│   ├── 📄 users.txt             # User accounts and authentication data
-│   └── 📄 feedback.txt          # Collected review and rating logs
+├── 🗂️ data/                     # Persistent CSV data storage
+│   ├── 🗓️ events.csv            # Event records and capacity
+│   ├── 📝 registrations.csv     # Participant registration records
+│   ├── 🪪 users.csv             # User accounts and authentication data
+│   └── 💭 feedback.csv          # Feedback comments and ratings
 │
-├── 📂 tests/                    # Individual module test programs
-│   ├── 📄 test_auth.c           # Authentication testing
-│   ├── 📄 test_conflict.c       # Conflict detection testing
-│   ├── 📄 test_event.c          # Event CRUD testing
-│   ├── 📄 test_feedback.c       # Feedback testing
-│   └── 📄 test_registration.c   # Registration testing
+├── 🗂️ tests/                    # Individual module test programs
+│   ├── 🕵🏻 test_auth.c           # Authentication testing
+│   ├── 🕵🏻 test_conflict.c       # Conflict detection testing
+│   ├── 🕵🏻 test_event.c          # Event CRUD testing
+│   ├── 🕵🏻 test_feedback.c       # Feedback testing
+│   └── 🕵🏻 test_registration.c   # Registration testing
 │ 
-├── 📄 .gitignore                # Excludes build artifacts and workspace files
-├── 📄 LICENSE                   # MIT Open Source License
-└── 📄 README.md                 # Project documentation
+├── 📑 .gitignore                # Excludes build artifacts and workspace files
+├── 📑 LICENSE                   # MIT Open Source License
+└── 📑 README.md                 # Project documentation
 ```
+
+---
+## 💾 Data Storage and Management
+
+The system uses CSV (Comma-Separated Values) files for persistent data storage. Each major module maintains its own dataset, allowing information to remain available between application executions.
+
+| File | Stored Information |
+| :--- | :--- |
+| `events.csv` | Event details, schedules, venues, and capacity |
+| `users.csv` | User IDs, usernames, password hashes, and roles |
+| `registrations.csv` | Registration IDs, event IDs, user IDs, and participant details |
+| `feedback.csv` | Feedback IDs, event IDs, ratings, and comments |
+
+> The application implements custom CSV parsing and writing functions to handle records, including quoted fields containing commas.
 
 ---
 
@@ -190,7 +235,7 @@ cd Event-management-system
 Make sure GCC is installed and available in your terminal.
 
 ```bash
-gcc -std=c99 -Wall -Wextra -Wformat=2 -Iinclude src/main.c src/auth.c src/event.c src/conflict.c src/feedback.c src/registration.c -o build/event_management_fixed.exe.exe -lbcrypt
+gcc -std=c99 -Wall -Wextra -Wformat=2 -Iinclude src/main.c src/auth.c src/event.c src/conflict.c src/feedback.c src/registration.c -o build/event_management.exe -lbcrypt
 ```
 
 ### 4️⃣ Run the Application
@@ -198,7 +243,7 @@ gcc -std=c99 -Wall -Wextra -Wformat=2 -Iinclude src/main.c src/auth.c src/event.
 **Windows (Git Bash):**
 
 ```bash
-./build/event_management_fixed.exe
+./build/event_management.exe
 ```
 
 ---
@@ -215,10 +260,15 @@ This project demonstrates several important concepts of C programming and softwa
 - **Conditional Logic:** Implementing validation and scheduling rules.
 - **Algorithms:** Detecting scheduling and venue conflicts.
 - **CRUD Operations:** Creating, reading, updating, and deleting records.
+- **CSV Parsing:** Reading and processing comma-separated records, including quoted fields.
+- **Data Validation:** Validating event dates, times, capacities, and user inputs.
+- **Authentication:** Implementing password hashing and role-based access control.
+- **File Rewriting:** Updating and deleting records using temporary files.
+- **Scheduling Algorithms:** Detecting overlapping event schedules and venue conflicts.
 
 ---
 
-## 👨‍💻 Collaborators
+## 👨‍👧‍👦 Collaborators
 
 <div align="center">
 
@@ -232,7 +282,7 @@ This project demonstrates several important concepts of C programming and softwa
 <b>RATUL HASAN RIAD</b>
 </a>
 <br/>
-<sub>Contributor</sub>
+<sub>Team Leader</sub>
 
 </td>
 
@@ -294,6 +344,7 @@ Potential enhancements for future versions include:
 - Automated event reminders.
 - Improved reporting and analytics.
 - Enhanced data validation and security.
+- Database integration for more scalable and structured data management.
 
 ---
 
